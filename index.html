@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业微信 AI 服务指挥室</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* 自定义滚动条 - 仿企微细条 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(0,0,0,0.2);
+        }
+        
+        /* 动画定义 */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .animate-shimmer {
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.5) 50%, rgba(255,255,255,0) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes fade-in-up {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.3s ease-out forwards;
+        }
+
+        /* 企微风格气泡尖角 - 简化版，单层三角形 */
+        .bubble-me::after {
+            content: '';
+            position: absolute;
+            right: -8px;
+            top: 12px;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 8px 0 8px 8px;
+            border-color: transparent transparent transparent #95EC69;
+        }
+        .bubble-other::after {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 12px;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 8px 8px 8px 0;
+            border-color: transparent #FFFFFF transparent transparent;
+        }
+        
+        /* 文本截断 */
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* MAS调度状态栏滚动动画 */
+        @keyframes marquee-up {
+            0% { transform: translateY(0); opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100%); opacity: 0; }
+        }
+        .animate-marquee-up {
+            animation: marquee-up 3s ease-in-out infinite;
+        }
+
+        /* 标签更新闪烁动画 */
+        @keyframes tag-pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        .animate-tag-pulse {
+            animation: tag-pulse 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-white h-screen overflow-hidden font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icons (Lucide React copy) ---
+        const Icon = ({ name, size = 16, className = "", fill="none" }) => {
+            const icons = {
+                MessageSquare: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+                Users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+                LayoutGrid: <><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></>,
+                Folder: <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2Z" />,
+                Settings: <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />,
+                Search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
+                Plus: <path d="M5 12h14M12 5v14" />,
+                MoreHorizontal: <><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></>,
+                Smile: <><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></>,
+                FolderOpen: <path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 0 2-2v2" />,
+                Image: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></>,
+                History: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12" /><path d="M3 3v9h9" /><path d="M12 7v5l4 2" /></>,
+                Video: <><path d="m22 8-6 4 6 4V8Z" /><rect width="14" height="12" x="2" y="6" rx="2" ry="2" /></>,
+                PanelRightOpen: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><line x1="15" y1="3" x2="15" y2="21" /><path d="m8 9 3 3-3 3" /></>,
+                Bot: <><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></>,
+                AlertCircle: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></>,
+                CheckCircle2: <><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>,
+                Lightbulb: <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></>,
+                Send: <><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></>
+            };
+
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name] || null}
+                </svg>
+            );
+        };
+
+        // --- Customer Data ---
+        const CUSTOMERS = [
+            { 
+                id: 1, 
+                name: "李老板", 
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147142.png", 
+                color: "bg-blue-600", 
+                company: "童趣母婴旗舰店",
+                industry: "母婴",
+                conversationRound: 0, // Track conversation progress
+                accountStatus: "有小店已开户",
+                externalScale: "抖音30W+"
+            },
+            { 
+                id: 2, 
+                name: "王总", 
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147144.png", 
+                color: "bg-orange-500", 
+                company: "美妈母婴专营店",
+                industry: "母婴",
+                conversationRound: 0,
+                accountStatus: "有小店未开户",
+                externalScale: "美团50W+"
+            },
+            { 
+                id: 3, 
+                name: "张经理", 
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147140.png", 
+                color: "bg-green-600", 
+                company: "宝贝计划母婴",
+                industry: "母婴",
+                conversationRound: 0,
+                accountStatus: "有小店已开户",
+                externalScale: "抖音60W+"
+            }
+        ];
+
+        // 1v1 Chat Contacts
+        const INDIVIDUAL_CONTACTS = [
+            {
+                id: 999,
+                name: "刘总",
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147133.png", 
+                color: "bg-purple-600", 
+                company: "潮流服饰旗舰店",
+                industry: "服饰",
+                conversationRound: 0,
+                accountStatus: "有小店未开户",
+                externalScale: "抖音20W+"
+            },
+            {
+                id: 1001,
+                name: "陈总",
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147135.png", 
+                color: "bg-pink-600", 
+                company: "优品家居专营店",
+                industry: "家居",
+                conversationRound: 0,
+                accountStatus: "有小店已开户",
+                externalScale: "美团80W+"
+            },
+            {
+                id: 1002,
+                name: "周总",
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147136.png", 
+                color: "bg-indigo-600", 
+                company: "数码科技旗舰店",
+                industry: "数码",
+                conversationRound: 0,
+                accountStatus: "有小店已开户",
+                externalScale: "抖音100W+"
+            },
+            {
+                id: 1003,
+                name: "赵总",
+                avatar: "https://cdn-icons-png.flaticon.com/512/147/147137.png", 
+                color: "bg-orange-500", 
+                company: "美食电商",
+                industry: "食品",
+                conversationRound: 0,
+                accountStatus: "有小店未开户",
+                externalScale: "美团40W+"
+            }
+        ];
+
+        // --- 通用多样化回复 (当客户完成所有剧本轮次后使用) ---
+        const GENERIC_REPLIES = [
+            "好的，明白了",
+            "嗯，我知道",
+            "收到",
+            "了解",
+            "OK",
+            "好",
+            "行",
+            "明白",
+            "嗯好",
+            "收到收到",
+            "好的好的",
+            "明白啦",
+            "好嘞",
+            "嗯嗯",
+            "我去看看",
+            "我马上看",
+            "我试试",
+            "我去改",
+            "我调整一下",
+            "我记一下",
+            "我跟进",
+            "我关注着",
+            "我继续关注",
+            "我观察一下",
+            "稍等我看看",
+            "我查一下数据",
+            "我看看后台",
+            "我这边看着",
+            "我立即处理",
+            "我先分析下",
+            "我马上去做",
+            "我后续跟进",
+            "没问题",
+            "好的呢",
+            "谢谢提醒",
+            "有了",
+            "清楚",
+            "明白了",
+            "我去处理",
+            "先这样吧",
+            "就这样操作",
+            "那我这样试试",
+            "我重新配置一下",
+            "我看看怎么优化",
+            "我想想办法",
+            "这个我可以做",
+            "完全没问题",
+            "我这就改",
+            "一会儿看数据"
+        ];
+        
+        // --- 每个客户的随机主动提问库（群聊中使用）---
+        const CUSTOMER_RANDOM_QUESTIONS = {
+            1: [ // 李老板 - 母婴行业，广告账户问题
+                "我的广告账户消耗怎么又停了？",
+                "今天的曝光量比昨天少很多，正常吗？",
+                "我看后台显示素材审核中，一般要多久？",
+                "能帮我看看为什么点击率这么低吗？",
+                "我想加大预算，现在合适吗？"
+            ],
+            1001: [ // 陈总 - ROI问题
+                "我的ROI今天怎么样？",
+                "转化成本能不能再降一点？",
+                "最近几天的数据趋势如何？",
+                "我看竞品在打折，我们要不要跟进？",
+                "能分析一下哪个时段转化最好吗？"
+            ],
+            1002: [ // 周总 - 转化率问题  
+                "我的转化率有提升吗？",
+                "落地页需要优化吗？",
+                "今天的跳出率怎么这么高？",
+                "能帮我看看用户画像准不准？",
+                "我想测试新的创意，你觉得呢？"
+            ],
+            1003: [ // 赵总 - 清库存
+                "库存清了多少了？",
+                "老客户的复购率怎么样？",
+                "能不能扩大投放范围？",
+                "我看同行在用短视频，我们要不要试试？",
+                "现在的投放策略还要调整吗？"
+            ],
+            999: [ // 新客户
+                "我刚开户，有什么注意事项吗？",
+                "新手期一般要多久？",
+                "我的素材准备好了，什么时候上？",
+                "预算设置多少比较合适？",
+                "你们一般多久看一次数据？"
+            ],
+            2: [ // 王总
+                "我的账户数据波动大吗？",
+                "最近流量成本是不是涨了？",
+                "能看看我的竞品分析吗？",
+                "今天有什么需要调整的吗？",
+                "这周的整体表现怎么样？"
+            ],
+            3: [ // 张经理
+                "我的定向设置合理吗？",
+                "人群包需要更新吗？",
+                "能帮我看看消耗进度吗？",
+                "今天的数据有异常吗？",
+                "我想扩量，有什么建议？"
+            ]
+        };
+        
+        // 用于记录每个客户已使用过的回复索引，避免短期内重复
+        let usedRepliesMap = {};
+
+        // --- Data Scenarios (Per Customer) ---
+        const CUSTOMER_SCENARIOS = {
+            1: { // 李老板
+                rounds: [
+                    { // Round 0: Initial
+                        zoneA: {
+                            tags: ["母婴行业", "素材违规", "焦虑客户", "有小店已开户", "抖音30W+"],
+                            triggerReason: "ADQ检测到账户素材审核未通过，存在违禁词使用",
+                            summary: "客户反馈广告无消耗,系统检测到素材因'极限词'被拒,账户处于静默状态。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "critical", text: "素材被拒", detail: "含'第一'、'首选'等违禁词" },
+                                { type: "warning", text: "计划过少", detail: "有效计划仅 1 条" }
+                            ],
+                            score: 45
+                        },
+                        zoneC: {
+                            analysis: "当前首要任务是解决素材合规性问题，恢复账户正常投放。",
+                            action: "修改文案，重新提交审核"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@李老板 亲，帮您深度排查了后台。主要卡点是素材里含有'第一'、'首选'等极限词，系统自动驳回了。建议您修改这几个词后重新上传，一般 10 分钟就能过审。"
+                            ]
+                        },
+                        customerMessage: "你好，我的广告账户开通了，但是一直没有消耗。",
+                        customerReply: "改好了，但是我刚看了一眼，怎么还是一个曝光都没有？是不是出价太低了？"
+                    },
+                    { // Round 1: After fixing keywords
+                        zoneA: {
+                            tags: ["母婴行业", "出价过低", "竞争激烈", "有小店已开户", "抖音30W+"],
+                            triggerReason: "ADQ实时竞价分析显示出价低于行业均值30%",
+                            summary: "素材已过审但仍无曝光。实时竞价分析显示:当前出价低于同行30%,导致竞得率极低。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "critical", text: "出价竞争力低", detail: "低于大盘 30% 导致拿不到量" },
+                                { type: "info", text: "素材状态", detail: "已过审，冷启动探索期" }
+                            ],
+                            score: 60
+                        },
+                        zoneC: {
+                            analysis: "今日大盘流量竞争激烈，建议短期提价抢量，跑通模型后再降价。",
+                            action: "建议立即提价至 45-50 元"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@李老板 素材过审是第一步。我刚看了下实时大盘，今天流量竞争比较激烈，咱们 30 元的出价很难抢到曝光。建议您先短期提价到 45-50 元，让系统先把模型跑起来，等量稳定了我们再慢慢降价，您看可以吗？"
+                            ]
+                        },
+                        customerReply: "好的，我现在就改成 48 元。大概多久能看到效果？"
+                    },
+                    { // Round 2: Success
+                        zoneA: {
+                            tags: ["母婴行业", "策略执行中", "积极配合", "有小店已开户", "抖音30W+"],
+                            triggerReason: "客户已调整出价，ADQ监控到账户开始正常竞价",
+                            summary: "客户已采纳提价建议,出价调整至48元。系统开始正常竞价,进入模型学习期。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "出价已优化", detail: "48 元出价接近大盘水平" },
+                                { type: "info", text: "账户状态", detail: "冷启动期，数据积累中" }
+                            ],
+                            score: 75
+                        },
+                        zoneC: {
+                            analysis: "出价调整后预计 2-4 小时开始起量，建议持续观察数据表现，保持耐心。",
+                            action: "监控转化数据，适时优化"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@李老板 太好了！出价已经调整到位，系统这边开始正常竞价了。接下来 2-4 小时应该就能看到曝光数据。您先别着急，冷启动期系统需要学习用户画像。我会持续帮您盯着数据，有问题随时联系您。"
+                            ],
+                            closingScript: "@李老板 不客气！有任何问题随时找我，我会持续关注您的账户数据。祝生意兴隆！🎉"
+                        },
+                        customerReply: "好的，谢谢！我先观察看看效果。"
+                    }
+                ]
+            },
+            2: { // 王总
+                rounds: [
+                    {
+                        zoneA: {
+                            tags: ["母婴行业", "转化率低", "成本超标", "有小店未开户", "美团50W+"],
+                            triggerReason: "ADQ页面性能监测显示落地页加载时间超过4秒",
+                            summary: "账户有曝光有点击,但转化率偏低。分析发现落地页加载速度慢,跳出率达65%。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "critical", text: "落地页加载慢", detail: "平均加载时间 4.2秒" },
+                                { type: "warning", text: "跳出率高", detail: "65% 用户未完成转化" }
+                            ],
+                            score: 52
+                        },
+                        zoneC: {
+                            analysis: "落地页性能直接影响转化，建议优化图片压缩和代码加载。",
+                            action: "优化落地页加载速度"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@王总 您好，我看了下您的账户数据。曝光点击都正常，但转化偏低。排查发现落地页加载比较慢，平均 4 秒多，很多用户等不及就跳出了。建议您优化一下页面的图片大小和加载速度。"
+                            ]
+                        },
+                        customerMessage: "我的广告有点击但转化很少，是不是人群不精准？",
+                        customerReply: "好的，我让技术优化一下。还有其他问题吗？"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["母婴行业", "页面优化中", "持续跟进", "有小店未开户", "美团50W+"],
+                            triggerReason: "ADQ检测到落地页加载速度已优化至1.8秒",
+                            summary: "落地页已优化,加载速度提升至1.8秒。建议观察转化数据变化。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "页面速度提升", detail: "加载时间降至 1.8秒" },
+                                { type: "info", text: "待观察", detail: "转化数据需 24h 沉淀" }
+                            ],
+                            score: 68
+                        },
+                        zoneC: {
+                            analysis: "页面性能已改善，建议继续观察转化漏斗各环节数据。",
+                            action: "持续监控转化率变化"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@王总 页面优化得很及时！现在加载速度已经提升到 2 秒以内了。转化数据需要 24 小时沉淀，明天这个时候我再帮您详细复盘一下效果。"
+                            ],
+                            closingScript: "@王总 好的！明天同一时间我给您发详细的数据分析报告。有问题随时联系我！💪"
+                        },
+                        customerReply: "好的，那明天再联系。"
+                    }
+                ]
+            },
+            3: { // 张经理
+                rounds: [
+                    {
+                        zoneA: {
+                            tags: ["母婴行业", "起量困难", "预算充足", "有小店已开户", "抖音60W+"],
+                            triggerReason: "ADQ检测到账户预算消耗率仅40%，定向人群过窄",
+                            summary: "账户设置正常,但消耗速度慢。定向过窄导致可触达人群有限。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "warning", text: "定向过窄", detail: "预估触达人群仅 50 万" },
+                                { type: "info", text: "预算充足", detail: "日预算 5000 元未消耗完" }
+                            ],
+                            score: 58
+                        },
+                        zoneC: {
+                            analysis: "定向过于精细限制了流量获取，建议适当放宽定向条件。",
+                            action: "放宽定向，扩大人群包"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@张经理 您好，看了下您的账户配置。定向设置得比较细，导致可触达的人群比较少。建议您先放宽年龄和地域限制，让系统有更大的探索空间，预算也能消耗得更快。"
+                            ]
+                        },
+                        customerMessage: "我的预算设置了 5000，但每天只能消耗 2000 多，怎么回事？",
+                        customerReply: "那我调整一下定向，看看能不能起量。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["母婴行业", "调整定向", "观察起量", "有小店已开户", "抖音60W+"],
+                            triggerReason: "客户已调整定向，ADQ监测到人群包扩大至200万",
+                            summary: "定向已放宽,预估人群扩大至200万。等待系统重新学习。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "定向已优化", detail: "人群包从 50万 扩至 200万" },
+                                { type: "info", text: "学习期", detail: "系统重新探索中" }
+                            ],
+                            score: 72
+                        },
+                        zoneC: {
+                            analysis: "定向调整后系统需要重新学习，预计 6-12 小时后开始放量。",
+                            action: "观察消耗速度变化"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "@张经理 定向调整得很好！现在人群包已经扩大到 200 万了。系统需要一点时间重新学习，预计今天晚上就能看到消耗加速。我会持续关注数据，有异常随时告诉您。"
+                            ],
+                            closingScript: "@张经理 好的！晚上我会重点关注消耗数据，有情况第一时间联系您。保持联系！📊"
+                        },
+                        customerReply: "好的，我等晚上看看数据。"
+                    }
+                ]
+            },
+            999: { // 刘总 (1v1)
+                rounds: [
+                    {
+                        zoneA: {
+                            tags: ["服饰行业", "新手投放", "预算有限", "有小店未开户", "抖音20W+"],
+                            triggerReason: "ADQ识别为新开户客户，无历史投放数据",
+                            summary: "首次投放广告,对系统不熟悉。建议从小预算测试开始。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "info", text: "新手账户", detail: "首次投放，无历史数据" },
+                                { type: "warning", text: "素材单一", detail: "仅上传 1 套素材" }
+                            ],
+                            score: 65
+                        },
+                        zoneC: {
+                            analysis: "新手建议从 500-1000 元日预算开始测试，准备 3-5 套不同风格素材。",
+                            action: "小预算测试，多准备素材"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "刘总您好，看到您是第一次投放。建议您先从 500-1000 元的日预算开始测试，同时多准备几套不同风格的素材，让系统帮您找到最优组合。"
+                            ]
+                        },
+                        customerMessage: "我刚开通广告账户，应该怎么设置比较好？",
+                        customerReply: "好的，我先准备几套素材，预算设 800 试试。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["服饰行业", "测试中", "数据积累", "有小店未开户", "抖音20W+"],
+                            triggerReason: "ADQ监测到账户已开启投放，进入冷启动期",
+                            summary: "已开启投放,日预算800元。系统进入冷启动学习期。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "info", text: "冷启动期", detail: "系统探索用户画像中" },
+                                { type: "success", text: "素材已上传", detail: "3 套素材开始测试" }
+                            ],
+                            score: 70
+                        },
+                        zoneC: {
+                            analysis: "冷启动期需要 24-48 小时，期间不建议频繁调整。",
+                            action: "保持稳定，观察数据"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "很好！现在系统已经开始投放了。冷启动期一般需要 1-2 天，这期间建议您不要频繁调整出价和定向，让系统有足够时间学习。我会每天帮您看数据，有问题及时沟通。"
+                            ]
+                        },
+                        customerReply: "明白了，那我先观察两天。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["服饰行业", "起量良好", "转化不错", "有小店未开户", "抖音20W+"],
+                            triggerReason: "ADQ监测到账户已经起量，日均曝光5000+，点击率1.2%",
+                            summary: "冷启动已完成,账户开始正常起量。日均曝光5000,点击率1.2%。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "冷启动完成", detail: "账户正常起量中" },
+                                { type: "info", text: "数据积累", detail: "48小时数据已足够优化" }
+                            ],
+                            score: 75
+                        },
+                        zoneC: {
+                            analysis: "账户已稳定起量，建议分析素材表现，优化点击率低的素材。同时可逐步扩大预算。",
+                            action: "优化素材，逐步增加预算"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "刘总，好消息！您的账户已经完成冷启动了，现在每天的曝光已经达到5000以上，点击率也稳定在1.2%。建议您暂停点击率最低的那一套素材，把预算集中在表现好的2套上，同时可以考虑把日预算提升到1200试试。"
+                            ]
+                        },
+                        customerReply: "好的，那我就停掉那个素材，提升预算。感谢你的详细指导。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["服饰行业", "优化中", "快速成长", "有小店未开户", "抖音20W+"],
+                            triggerReason: "预算提升后，ADQ监测到日均消耗达1200元，转化率0.95%",
+                            summary: "预算提升后消耗加速。日均消耗1200元,转化率0.95%,数据表现优异。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "消耗加速", detail: "日消耗达到1200元目标" },
+                                { type: "success", text: "转化率达标", detail: "0.95%接近行业水平" }
+                            ],
+                            score: 80
+                        },
+                        zoneC: {
+                            analysis: "账户发展已超预期，建议继续扩大预算至2000元，同时准备更多素材保持新鲜度。",
+                            action: "扩大预算至2000元，测试新素材"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "刘总，您的账户表现超出预期！现在日消耗已经稳定在1200元，转化率也达到0.95%，这个数据对新手来说非常不错。建议继续扩大预算到2000元，同时我们再准备2-3套新素材，保持内容的新鲜度，进一步提升转化。"
+                            ],
+                            closingScript: "非常看好您的账户前景！咱们继续保持高效沟通，一起把服饰业务做大。期待看到您的成长！🚀"
+                        },
+                        customerReply: "太好了！感觉有了明确的方向。那就按你说的执行，新素材我这边也在准备。"
+                    }
+                ]
+            },
+            1001: { // 陈总 (1v1 - 家居)
+                rounds: [
+                    {
+                        zoneA: {
+                            tags: ["家居行业", "ROI不达标", "急需优化", "有小店已开户", "美团80W+"],
+                            triggerReason: "ADQ分析显示ROI仅1.2，远低于家居行业均值2.5",
+                            summary: "账户投放一周,ROI仅1.2,远低于行业均值2.5。客户表示焦虑。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "critical", text: "ROI低于预期", detail: "当前1.2，目标3.0" },
+                                { type: "warning", text: "客单价偏低", detail: "仅128元，低于行业均值" }
+                            ],
+                            score: 48
+                        },
+                        zoneC: {
+                            analysis: "ROI不达标主要因素：客单价过低+转化成本偏高。建议优化产品组合，推广高客单价商品。",
+                            action: "调整产品策略，提升客单价"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "陈总您好，我帮您详细分析了数据。目前ROI低主要是客单价128元偏低，转化成本却达到105元。建议您重点推广300-500元的中高端产品线，同时优化落地页突出品质和优惠力度。"
+                            ]
+                        },
+                        customerMessage: "我的ROI才1.2，完全不赚钱啊，怎么办？",
+                        customerReply: "有道理，我调整一下产品策略，主推高端系列。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["家居行业", "策略调整中", "积极配合", "有小店已开户", "美团80W+"],
+                            triggerReason: "客户已调整产品策略，ADQ监测到客单价提升至380元",
+                            summary: "客户已调整产品策略,主推中高端产品。平均客单价提升至380元。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "客单价提升", detail: "从128元提升至380元" },
+                                { type: "info", text: "观察期", detail: "新策略需要48小时数据沉淀" }
+                            ],
+                            score: 72
+                        },
+                        zoneC: {
+                            analysis: "产品策略调整正确，预计ROI将提升至2.8-3.2区间。继续观察转化数据表现。",
+                            action: "监控ROI变化，适时优化"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "陈总，调整得很及时！现在客单价已经涨到380元了，按照目前的转化成本，ROI应该能达到3左右。我会持续盯着数据，明天这个时候咱们再详细复盘。"
+                            ],
+                            closingScript: "好的陈总！明天我会准备详细的ROI分析报告给您。期待好消息！📈"
+                        },
+                        customerReply: "太好了，那我等明天数据出来。"
+                    }
+                ]
+            },
+            1002: { // 周总 (1v1 - 数码)
+                rounds: [
+                    {
+                        zoneA: {
+                            tags: ["数码行业", "高消耗", "转化率低", "有小店已开户", "抖音100W+"],
+                            triggerReason: "ADQ检测到转化率仅0.8%，远低于数码行业均值2.5%",
+                            summary: "日消耗8000元,但转化率仅0.8%,远低于行业2.5%。客户询问是否需要暂停。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "critical", text: "转化率过低", detail: "0.8% vs 行业均值2.5%" },
+                                { type: "warning", text: "高消耗低转化", detail: "日消耗8000元，转化仅64单" }
+                            ],
+                            score: 42
+                        },
+                        zoneC: {
+                            analysis: "转化率低的核心问题：落地页产品卖点不突出+价格竞争力不足。建议优化页面结构，突出性价比优势。",
+                            action: "优化落地页，强化卖点"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "周总，先不要暂停。我看了下您的落地页，产品卖点不够突出，用户看不到购买理由。建议您优化一下页面结构：顶部直接展示爆款+限时优惠，中间突出参数对比，底部加强好评展示。"
+                            ]
+                        },
+                        customerMessage: "我的转化率太低了，是不是要暂停投放？",
+                        customerReply: "好，我马上让设计优化落地页。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["数码行业", "优化中", "执行力强", "有小店已开户", "抖音100W+"],
+                            triggerReason: "落地页已优化，ADQ监测到转化率从0.8%提升至2.1%",
+                            summary: "落地页已优化,转化率从0.8%提升至2.1%。客户满意度提升。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "转化率大幅提升", detail: "从0.8%提升至2.1%" },
+                                { type: "info", text: "持续优化", detail: "距离目标2.5%还有空间" }
+                            ],
+                            score: 78
+                        },
+                        zoneC: {
+                            analysis: "落地页优化效果显著，转化率已接近行业水平。建议继续A/B测试不同页面版本。",
+                            action: "持续测试，追求极致"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "周总，效果非常好！转化率已经从0.8%涨到2.1%了，基本达到行业平均水平。接下来我们可以做A/B测试，尝试不同的页面版本，看看能不能再提升到2.5%以上。"
+                            ],
+                            closingScript: "太棒了周总！咱们一起努力做到行业领先！我会准备A/B测试方案，随时沟通！🚀"
+                        },
+                        customerReply: "太棒了！那就继续优化，争取做到行业第一。"
+                    }
+                ]
+            },
+            1003: { // 赵总 (1v1 - 食品)
+                rounds: [
+                    {
+                        zoneA: {
+                            tags: ["食品行业", "季节性波动", "库存压力", "有小店未开户", "美团40W+"],
+                            triggerReason: "ADQ检测到临期商品占比35%，需快速清库存",
+                            summary: "临近节假日,库存积压严重。需要快速清库存,但担心亏本。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "warning", text: "库存积压", detail: "临期商品占比35%" },
+                                { type: "critical", text: "利润空间收窄", detail: "折扣后利润率仅5%" }
+                            ],
+                            score: 55
+                        },
+                        zoneC: {
+                            analysis: "建议采用阶梯式促销策略：第一周8折，第二周7折，配合精准人群定向。",
+                            action: "分阶段促销，精准投放"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "赵总您好，理解您的担忧。建议不要一次性打太低折扣，采用阶梯式促销：先8折测试市场反应，如果销量不错就保持，不够快再逐步加大力度。同时定向已购老客户，转化率更高。"
+                            ]
+                        },
+                        customerMessage: "我的库存快过期了，想清库存但不想亏太多，怎么办？",
+                        customerReply: "这个方法不错，我先试试8折，定向老客户。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["食品行业", "促销中", "老客复购", "有小店未开户", "美团40W+"],
+                            triggerReason: "8折促销已启动，ADQ监测到老客转化率3.2%超预期",
+                            summary: "8折促销已启动,定向老客户投放。首日转化率3.2%,超出预期。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "转化率超预期", detail: "老客户转化率3.2%" },
+                                { type: "info", text: "库存消化", detail: "首日清理12%库存" }
+                            ],
+                            score: 75
+                        },
+                        zoneC: {
+                            analysis: "老客户策略奏效，建议扩大投放预算，同时测试新客人群。",
+                            action: "加大预算，拓展新客"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "赵总，效果很好！老客户转化率达到3.2%，首日就清理了12%的库存。建议您现在加大预算，同时可以小范围测试新客人群，说不定也有不错的效果。"
+                            ]
+                        },
+                        customerReply: "太好了！那我把预算提到5000，再测试一下新客户。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["食品行业", "战果显著", "全面扩展", "有小店未开户", "美团40W+"],
+                            triggerReason: "扩大预算后，ADQ监测到新客人群表现不错，转化率2.1%",
+                            summary: "预算提升到5000元后,新客人群测试顺利。全体转化率2.8%。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "新客人群有效", detail: "新客转化率达2.1%" },
+                                { type: "success", text: "整体转化强劲", detail: "加权转化率2.8%" }
+                            ],
+                            score: 82
+                        },
+                        zoneC: {
+                            analysis: "新老客户策略配合完美，建议持续扩大新客投放占比。预计本周可清理40%库存。",
+                            action: "新客投放占比调整到40%"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "赵总，惊喜消息！新客人群测试效果也不错，转化率达到2.1%。结合老客户3.2%的转化率，整体加权转化率已经达到2.8%。按这个速度，本周应该能清理40%的库存！"
+                            ]
+                        },
+                        customerReply: "太棒了！这个结果超过我的预期。那继续加大新客的投放力度吧。"
+                    },
+                    {
+                        zoneA: {
+                            tags: ["食品行业", "完美执行", "库存清理中", "有小店未开户", "美团40W+"],
+                            triggerReason: "ADQ实时数据显示库存清理进度达60%，销售额超目标15%",
+                            summary: "清库存计划执行完美。已清理60%库存,销售额超目标15%。利润率维持在12%。"
+                        },
+                        zoneB: {
+                            issues: [
+                                { type: "success", text: "库存清理超目标", detail: "已清理60%库存" },
+                                { type: "success", text: "销售额超预期", detail: "超出目标15%" }
+                            ],
+                            score: 88
+                        },
+                        zoneC: {
+                            analysis: "清库存阶段目标已达成。建议下一步调整策略，转向常规销售优化，重点推爆款新品。",
+                            action: "切换到爆款新品策略"
+                        },
+                        zoneD: {
+                            scripts: [
+                                "赵总，再捷报一个！现在已经清理了60%的库存，销售额还超出了预期目标15%。控制成本很到位，利润率维持在12%以上。接下来建议我们换个思路，把重点放在推新品爆款上，把这个势头保持下去。"
+                            ],
+                            closingScript: "非常高兴能帮您解决库存困局！下一步新品推广我们再详细沟通。祝您生意兴隆！🎉"
+                        },
+                        customerReply: "非常感谢你们的专业建议！效果真的超出预期。下周我们再聊新品推广的事。"
+                    }
+                ]
+            }
+        };
+
+        // --- Components ---
+
+        // 1. Zone Component (Handles its own loading state)
+        const AIZone = ({ zoneKey, title, data, stage, icon, color, handleScriptClick, chatType, customerName, forceCardStyle, currentRound = 0 }) => {
+            // stage: 'idle', 'loading', 'done'
+            // 'loading' means this specific zone is currently being updated/analyzed
+            
+            const isIdle = stage === 'idle'; // Not started yet in a sequence
+            const isLoading = stage === 'loading'; // Currently analyzing
+            const isDone = stage === 'done'; // Finished analyzing
+            const [showTriggerReason, setShowTriggerReason] = React.useState(false);
+            const [isTagUpdating, setIsTagUpdating] = React.useState(false);
+
+            // Show trigger reason temporarily when loading starts
+            React.useEffect(() => {
+                if (isLoading && zoneKey === 'zoneA') {
+                    setShowTriggerReason(true);
+                    const timer = setTimeout(() => {
+                        setShowTriggerReason(false);
+                    }, 5000); // Show for 5 seconds
+                    return () => clearTimeout(timer);
+                }
+            }, [isLoading, zoneKey]);
+
+            // 标签更新动画
+            React.useEffect(() => {
+                if (isLoading && zoneKey === 'zoneA') {
+                    setIsTagUpdating(true);
+                    const timer = setTimeout(() => {
+                        setIsTagUpdating(false);
+                    }, 2000);
+                    return () => clearTimeout(timer);
+                }
+            }, [isLoading, zoneKey]);
+
+            // Color mapping with gradient backgrounds - Tech/AI Style
+            const colors = {
+                blue: { 
+                    bg: "from-blue-50/30 to-transparent", 
+                    border: "border-blue-100/50", 
+                    text: "text-blue-600", 
+                    icon: "bg-blue-50 text-blue-600", 
+                    glow: "shadow-[0_0_20px_rgba(59,130,246,0.1)]",
+                    accent: "bg-blue-600"
+                },
+                red: { 
+                    bg: "from-red-50/40 to-red-50/10", 
+                    border: "border-red-200/60", 
+                    text: "text-red-600", 
+                    icon: "bg-red-100 text-red-600", 
+                    glow: "shadow-[0_0_20px_rgba(239,68,68,0.15)]",
+                    accent: "bg-red-600"
+                },
+                green: { 
+                    bg: "from-emerald-50/30 to-transparent", 
+                    border: "border-emerald-100/50", 
+                    text: "text-emerald-600", 
+                    icon: "bg-emerald-50 text-emerald-600", 
+                    glow: "shadow-[0_0_20px_rgba(16,185,129,0.1)]",
+                    accent: "bg-emerald-600"
+                },
+                indigo: { 
+                    bg: "from-indigo-50/40 to-purple-50/10", 
+                    border: "border-indigo-200/60", 
+                    text: "text-indigo-600", 
+                    icon: "bg-indigo-100 text-indigo-600", 
+                    glow: "shadow-[0_0_20px_rgba(99,102,241,0.15)]",
+                    accent: "bg-indigo-600"
+                },
+            };
+
+            const colorScheme = colors[color];
+            // Use glassmorphism effect for loading state
+            const borderClass = isLoading ? `${colorScheme.border} ring-1 ring-${color}-200 ${colorScheme.glow}` : `border-gray-100`;
+            
+            // A区特殊样式：无边框无背景（除非强制卡片样式）
+            const isZoneA = zoneKey === 'zoneA';
+            const useCardStyle = !isZoneA || forceCardStyle;
+            
+            // Zone A在群聊卡片模式下使用深色科技风格，B/C区保持白色
+            const bgClass = (isZoneA && forceCardStyle) 
+                ? "bg-gradient-to-br from-slate-900/95 via-indigo-900/95 to-blue-900/95" 
+                : "bg-white";
+            const cardBorderClass = (isZoneA && forceCardStyle)
+                ? "border-indigo-700/30"
+                : borderClass;
+            
+            // B区和C区使用更紧凑的padding
+            const paddingClass = (zoneKey === 'zoneB' || zoneKey === 'zoneC') ? 'p-3' : 'p-4';
+
+            const mtClass = zoneKey === 'zoneC' ? 'mt-1' : '';
+            const containerClass = !useCardStyle
+                ? `relative transition-all duration-500 overflow-hidden group ${mtClass}` 
+                : `relative ${bgClass} rounded-xl border ${cardBorderClass} ${paddingClass} transition-all duration-500 overflow-hidden hover:shadow-lg group ${mtClass}`;
+
+            return (
+                <div className={containerClass}>
+                    {/* Zone A 卡片式的科技感装饰层 */}
+                    {isZoneA && forceCardStyle && (
+                        <>
+                            {/* 神秘光效层 */}
+                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-400/10 via-transparent to-transparent pointer-events-none"></div>
+                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-blue-500/5 via-transparent to-transparent pointer-events-none"></div>
+                            {/* 扫描线效果 */}
+                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/5 to-transparent animate-shimmer pointer-events-none"></div>
+                        </>
+                    )}
+                    
+                    {/* Tech decorative elements */}
+                    {isLoading && !useCardStyle && (
+                        <>
+                            <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-blue-400/50 to-transparent animate-shimmer"></div>
+                            <div className="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-blue-400/50 to-transparent animate-shimmer" style={{animationDelay: '0.5s'}}></div>
+                        </>
+                    )}
+                    
+                    {/* Loading Overlay / Shimmer with Tech feel - 不在A区显示 */}
+                    {isLoading && !isZoneA && (
+                        <div className="absolute inset-0 z-10 bg-white/60 backdrop-blur-[1px]">
+                             <div className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white/40 to-transparent"></div>
+                             <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="flex items-center gap-2 bg-white/90 backdrop-blur-md px-4 py-2 rounded-full shadow-lg border border-blue-100">
+                                    <div className="flex gap-1">
+                                        <div className={`w-1.5 h-1.5 rounded-full ${colorScheme.accent} animate-bounce`}></div>
+                                        <div className={`w-1.5 h-1.5 rounded-full ${colorScheme.accent} animate-bounce`} style={{animationDelay: '0.1s'}}></div>
+                                        <div className={`w-1.5 h-1.5 rounded-full ${colorScheme.accent} animate-bounce`} style={{animationDelay: '0.2s'}}></div>
+                                    </div>
+                                    <span className={`text-xs font-medium ${colorScheme.text}`}>AI 分析中...</span>
+                                </div>
+                             </div>
+                        </div>
+                    )}
+
+                    {/* Header - 仅非A区显示 */}
+                    {!isZoneA && (
+                        <div className={`flex items-center justify-between ${(zoneKey === 'zoneB' || zoneKey === 'zoneC') ? 'mb-2' : 'mb-3'}`}>
+                            <div className="flex items-center gap-2.5">
+                                <div className={`p-1.5 rounded-md ${colorScheme.icon}`}>
+                                    <Icon name={icon} size={14} className="currentColor" />
+                                </div>
+                                <span className="text-xs font-bold text-gray-800 tracking-wide">{title}</span>
+                            </div>
+                            {isDone && (
+                                <div className="flex items-center gap-1.5 bg-green-50 px-2 py-0.5 rounded-full border border-green-100">
+                                    <div className="w-1 h-1 rounded-full bg-green-500"></div>
+                                    <span className="text-[9px] text-green-700 font-medium">已完成</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Content */}
+                    <div className={`${isZoneA ? 'space-y-1.5' : 'space-y-2'} ${isLoading ? 'opacity-50 blur-[1px]' : 'opacity-100'} transition-all duration-300`}>
+                        {zoneKey === 'zoneA' && (
+                            <>
+                                {/* 客户名称备注信息 - 科技感样式 */}
+                                <div className={`mb-2 pb-2 ${useCardStyle ? 'border-b border-slate-700/30' : 'border-b border-cyan-100/30'} relative overflow-hidden`}>
+                                    {useCardStyle && <div className="absolute inset-0 bg-gradient-to-r from-slate-900/5 via-indigo-900/5 to-blue-900/5"></div>}
+                                    {!useCardStyle && <div className="absolute inset-0 bg-gradient-to-r from-slate-800/5 via-indigo-800/5 to-blue-800/5"></div>}
+                                    <h3 className={`text-sm font-bold relative ${useCardStyle ? 'text-slate-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'}`}>{customerName}</h3>
+                                </div>
+
+                                {/* 标签区域 - 按顺序排列：行业、小店状态、外部平台、其他 */}
+                                <div className="flex flex-wrap gap-1.5 mb-1.5">
+                                    {(() => {
+                                        // 标签分类和排序
+                                        const industryTags = data.tags.filter(t => t.includes('行业'));
+                                        const shopTags = data.tags.filter(t => t.includes('小店'));
+                                        const platformTags = data.tags.filter(t => t.includes('抖音') || t.includes('美团'));
+                                        const otherTags = data.tags.filter(t => 
+                                            !t.includes('行业') && 
+                                            !t.includes('小店') && 
+                                            !t.includes('抖音') && 
+                                            !t.includes('美团')
+                                        );
+                                        
+                                        const sortedTags = [...industryTags, ...shopTags, ...platformTags, ...otherTags];
+                                        
+                                        return sortedTags.map((t, i) => {
+                                            // 深色科技风格标签配色
+                                            const tagColors = useCardStyle ? {
+                                                0: "bg-blue-900/40 text-cyan-200 border-blue-700/50",
+                                                1: "bg-orange-900/40 text-orange-200 border-orange-700/50",
+                                                2: "bg-purple-900/40 text-purple-200 border-purple-700/50",
+                                                3: "bg-emerald-900/40 text-emerald-200 border-emerald-700/50",
+                                                4: "bg-pink-900/40 text-pink-200 border-pink-700/50"
+                                            } : {
+                                                0: "bg-blue-50 text-blue-600 border-blue-100",
+                                                1: "bg-orange-50 text-orange-600 border-orange-100",
+                                                2: "bg-purple-50 text-purple-600 border-purple-100",
+                                                3: "bg-emerald-50 text-emerald-600 border-emerald-100",
+                                                4: "bg-pink-50 text-pink-600 border-pink-100"
+                                            };
+                                            const isNewTag = i === sortedTags.length - 1 && sortedTags.length > 2;
+                                            return (
+                                                <span key={i} className={`px-2 py-0.5 rounded-md text-[9px] font-medium border ${tagColors[i % 5]} ${isNewTag ? 'shadow-[0_0_8px_rgba(59,130,246,0.3)] border-blue-300' : ''} relative transition-all hover:scale-105 cursor-default backdrop-blur-sm`}>
+                                                    {t}
+                                                    {isNewTag && (
+                                                        <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5">
+                                                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500"></span>
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            );
+                                        });
+                                    })()}
+                                </div>
+
+                                {/* 关键分析区域 - 简洁样式（科技感文字） */}
+                                <div className="text-[10.5px] leading-relaxed relative">
+                                    <span className={`font-bold ${useCardStyle ? 'text-cyan-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]' : 'text-cyan-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'}`}>关键分析：</span>
+                                    <span className={`${useCardStyle ? 'text-slate-100/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]' : 'text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'}`}>{data.triggerReason && <>{data.triggerReason}。</>}{data.summary}</span>
+                                </div>
+                            </>
+                        )}
+                        
+                        {zoneKey === 'zoneB' && (
+                            <>
+                                <div className="flex items-baseline justify-between border-b border-red-100 pb-1 mb-1.5">
+                                    <span className="text-[10px] text-red-400 font-medium">账户健康分</span>
+                                    <div className="flex items-baseline gap-1">
+                                        <span className={`text-2xl font-bold font-mono tracking-tight ${data.score < 60 ? 'text-red-500' : data.score < 75 ? 'text-orange-500' : 'text-emerald-500'}`}>{data.score}</span>
+                                        <span className="text-[10px] text-red-300">/100</span>
+                                    </div>
+                                </div>
+                                <div className="space-y-1">
+                                    {data.issues.map((issue, i) => {
+                                        const iconMap = {
+                                            critical: { icon: 'AlertCircle', color: 'text-red-500', bg: 'bg-red-50' },
+                                            warning: { icon: 'AlertCircle', color: 'text-orange-500', bg: 'bg-orange-50' },
+                                            info: { icon: 'AlertCircle', color: 'text-blue-500', bg: 'bg-blue-50' },
+                                            success: { icon: 'CheckCircle2', color: 'text-emerald-500', bg: 'bg-emerald-50' }
+                                        };
+                                        const iconConfig = iconMap[issue.type] || iconMap.info;
+                                        
+                                        return (
+                                            <div key={i} className="flex gap-2 items-start group/item hover:bg-red-50/30 p-1 -mx-1 rounded-lg transition-colors">
+                                                <div className={`mt-0.5 p-0.5 rounded ${iconConfig.bg}`}>
+                                                    <Icon name={iconConfig.icon} size={12} className={iconConfig.color} />
+                                                </div>
+                                                <div>
+                                                    <div className="text-[10px] font-medium text-gray-700 leading-tight">{issue.text}</div>
+                                                    <div className="text-[9px] text-gray-400 leading-tight">{issue.detail}</div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        )}
+
+                        {zoneKey === 'zoneC' && (
+                            <div className="bg-gradient-to-br from-indigo-50/50 via-white to-white border border-indigo-100 rounded-lg p-2.5 shadow-[0_2px_8px_-2px_rgba(99,102,241,0.05)] pb-4">
+                                <div className="flex gap-2.5 items-start mb-2.5">
+                                    <div className="p-1 bg-indigo-50 text-indigo-600 rounded-md shrink-0 mt-0.5">
+                                        <Icon name="Lightbulb" size={14} />
+                                    </div>
+                                    <p className="text-[10.5px] text-gray-600 leading-relaxed font-medium text-justify">{data.analysis}</p>
+                                </div>
+                                <div className="bg-gradient-to-r from-indigo-500 to-blue-500 rounded-lg px-3 py-2 flex items-center justify-center gap-2 shadow-md shadow-indigo-200 transform hover:scale-[1.02] transition-transform cursor-default">
+                                    <span className="text-white animate-pulse">⚡</span>
+                                    <span className="text-[11px] font-semibold text-white tracking-wide">{data.action}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        {zoneKey === 'zoneD' && (
+                            <div className={`space-y-2 overflow-y-auto custom-scrollbar ${data.scripts.length > 1 ? 'max-h-[180px]' : 'max-h-[120px]'}`}>
+                                {data.scripts.map((s, i) => (
+                                    <div 
+                                        key={i} 
+                                        className="group relative p-2.5 pr-12 bg-white hover:bg-gradient-to-r hover:from-green-50/50 hover:to-transparent border border-gray-100 hover:border-green-200 rounded-lg transition-all hover:shadow-md"
+                                    >
+                                        <p className="text-[10px] text-gray-600 group-hover:text-gray-800 leading-relaxed transition-colors">{s}</p>
+                                        <div 
+                                            onClick={() => handleScriptClick && handleScriptClick(s)}
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 bg-green-500 text-white p-1.5 rounded-full shadow-lg hover:bg-green-600 transition-all cursor-pointer hover:scale-110 active:scale-95"
+                                        >
+                                            <Icon name="Send" size={12} />
+                                        </div>
+                                    </div>
+                                ))}
+                                {/* 收尾话术：只在对话轮次>=2时显示 */}
+                                {data.closingScript && currentRound >= 2 && (
+                                    <div 
+                                        className="group relative p-2.5 pr-12 bg-blue-50/50 hover:bg-gradient-to-r hover:from-blue-50 hover:to-transparent border border-blue-100 hover:border-blue-200 rounded-lg transition-all hover:shadow-md"
+                                    >
+                                        <div className="flex items-center gap-1 mb-1">
+                                            <span className="text-[8px] text-blue-500 font-bold bg-blue-100 px-1.5 py-0.5 rounded">收尾</span>
+                                        </div>
+                                        <p className="text-[10px] text-gray-600 group-hover:text-gray-800 leading-relaxed transition-colors">{data.closingScript}</p>
+                                        <div 
+                                            onClick={() => handleScriptClick && handleScriptClick(data.closingScript)}
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-500 text-white p-1.5 rounded-full shadow-lg hover:bg-blue-600 transition-all cursor-pointer hover:scale-110 active:scale-95"
+                                        >
+                                            <Icon name="Send" size={12} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // MAS调度状态组件 - 跟随AI阶段的跑马灯
+        const MASStatusBar = ({ stage }) => {
+            const stageMessages = {
+                'A': "🔍 调度问题诊断 Agent 中...",
+                'B': "⚡ 调度执行策略 Agent 中...",
+                'C': "🎯 调度执行策略生成 Agent 中...",
+                'D': "📊 调度服务话术 Agent 中...",
+                'idle': "✅ AI 分析完成"
+            };
+
+            const currentMessage = stageMessages[stage] || stageMessages['idle'];
+            const isActive = stage !== 'idle';
+
+            return (
+                <div className={`relative h-10 overflow-hidden rounded-lg border transition-all duration-500 ${
+                    isActive 
+                        ? 'bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border-indigo-100' 
+                        : 'bg-gradient-to-r from-green-50 to-emerald-50 border-green-100'
+                }`}>
+                    {isActive && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer"></div>
+                    )}
+                    <div className="relative h-full flex items-center px-3">
+                        <div className="flex items-center gap-2 w-full">
+                            <div className="flex gap-1">
+                                {isActive ? (
+                                    <>
+                                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"></div>
+                                        <div className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                                        <div className="w-1.5 h-1.5 rounded-full bg-pink-500 animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                                    </>
+                                ) : (
+                                    <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                                )}
+                            </div>
+                            <div className="flex-1">
+                                <span className={`text-[10px] font-semibold ${isActive ? 'text-indigo-700' : 'text-green-700'}`}>
+                                    {currentMessage}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        function App() {
+            const [chatType, setChatType] = useState('1v1'); // 默认显示单聊
+            // 分别维护群聊和1v1的消息
+            // 群聊初始消息：只有1个客户在对话
+            const [groupMessages, setGroupMessages] = useState([
+                { id: 1, sender: "customer", customerId: 1, text: "你好，我的广告账户开通了，但是一直没有消耗。", time: "10:20" }
+            ]);
+            const [oneToOneMessages, setOneToOneMessages] = useState({
+                999: [
+                    { id: 1, sender: "customer", customerId: 999, text: "我刚开通广告账户，应该怎么设置比较好？", time: "14:30" },
+                    { id: 2, sender: "me", text: "好的，我帮您看看。", time: "14:31" },
+                ],
+                1001: [
+                    { id: 1, sender: "customer", customerId: 1001, text: "我的ROI才1.2，完全不赚钱啊，怎么办？", time: "15:10" },
+                    { id: 2, sender: "me", text: "陈总别急，我帮您分析一下数据。", time: "15:11" },
+                ],
+                1002: [
+                    { id: 1, sender: "customer", customerId: 1002, text: "我的转化率太低了，是不是要暂停投放？", time: "16:20" },
+                    { id: 2, sender: "me", text: "周总，先别暂停，我看看具体情况。", time: "16:21" },
+                ],
+                1003: [
+                    { id: 1, sender: "customer", customerId: 1003, text: "我的库存快过期了，想清库存但不想亏太多，怎么办？", time: "17:00" },
+                    { id: 2, sender: "me", text: "赵总，我帮您制定一个策略。", time: "17:01" },
+                ]
+            });
+            
+            const [inputText, setInputText] = useState("");
+            const [selectedCustomer, setSelectedCustomer] = useState(INDIVIDUAL_CONTACTS[0]); // 默认选中刘总（1v1默认联系人）
+            const [active1v1Contact, setActive1v1Contact] = useState(INDIVIDUAL_CONTACTS[0]);
+            const [customerRounds, setCustomerRounds] = useState({
+                1: 0, 2: 0, 3: 0, 999: 0, 1001: 0, 1002: 0, 1003: 0
+            });
+            
+            // 当前显示的消息（根据chatType动态获取）
+            const messages = chatType === 'group' ? groupMessages : (oneToOneMessages[active1v1Contact?.id] || []);
+            const [unreadCounts, setUnreadCounts] = useState({
+                1001: 1, 1002: 1, 1003: 1 // 初始只有其他3个1v1有未读消息
+            });
+            const [unhandledGroupMsgs, setUnhandledGroupMsgs] = useState([]); // IDs of customers with unhandled group messages
+
+            const [chatList, setChatList] = useState([
+                { type: '1v1', id: 999, lastMessageTime: Date.now() },
+                { type: 'group', id: 'group', lastMessageTime: Date.now() - 1000 },
+                { type: '1v1', id: 1001, lastMessageTime: Date.now() - 2000 },
+                { type: '1v1', id: 1002, lastMessageTime: Date.now() - 3000 },
+                { type: '1v1', id: 1003, lastMessageTime: Date.now() - 4000 }
+            ]);
+            
+            // AI Processing State
+            const [processStage, setProcessStage] = useState('idle'); 
+            
+            const messagesEndRef = useRef(null);
+            const customerSelectorRef = useRef(null);
+
+            useEffect(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            }, [messages]);
+
+            // 初始化：页面加载时触发AI分析
+            useEffect(() => {
+                // 延迟500ms触发初始AI分析，确保UI已渲染
+                const timer = setTimeout(() => {
+                    if (chatType === 'group' && groupMessages.length > 0) {
+                        triggerAISequence(1); // 群聊：李老板的ID是1
+                    } else if (chatType === '1v1' && active1v1Contact) {
+                        triggerAISequence(active1v1Contact.id); // 1v1：当前客户
+                    }
+                }, 500);
+                return () => clearTimeout(timer);
+            }, []); // 只在组件挂载时执行一次
+
+            // Simulate new messages from all chats (both group and 1v1)
+            useEffect(() => {
+                const simulateNewMessage = () => {
+                    // 随机选择一个聊天来模拟新消息（排除当前打开的聊天）
+                    let availableChats = [...chatList];
+                    
+                    // 排除当前打开的聊天
+                    if (chatType === '1v1') {
+                        availableChats = availableChats.filter(chat => 
+                            !(chat.type === '1v1' && chat.id === active1v1Contact.id)
+                        );
+                    } else {
+                        availableChats = availableChats.filter(chat => chat.type !== 'group');
+                    }
+
+                    if (availableChats.length === 0) return;
+
+                    const randomChat = availableChats[Math.floor(Math.random() * availableChats.length)];
+                    const now = Date.now();
+
+                    // 更新聊天列表顺序（将有新消息的聊天置顶）
+                    setChatList(prev => {
+                        const updated = prev.map(chat => 
+                            chat.type === randomChat.type && chat.id === randomChat.id
+                                ? { ...chat, lastMessageTime: now }
+                                : chat
+                        );
+                        // 按最新消息时间排序
+                        return updated.sort((a, b) => b.lastMessageTime - a.lastMessageTime);
+                    });
+
+                    // 如果是1v1聊天，增加未读数
+                    if (randomChat.type === '1v1') {
+                        setUnreadCounts(prev => ({
+                            ...prev,
+                            [randomChat.id]: (prev[randomChat.id] || 0) + 1
+                        }));
+                    } else {
+                        // 群聊增加未读数
+                        setUnreadCounts(prev => ({
+                            ...prev,
+                            'group': (prev['group'] || 0) + 1
+                        }));
+                    }
+                };
+
+                // 首次延迟8-15秒后开始模拟新消息
+                const initialDelay = Math.random() * 7000 + 8000;
+                const initialTimer = setTimeout(() => {
+                    simulateNewMessage();
+                }, initialDelay);
+
+                // 之后每隔12-25秒继续模拟新消息
+                const intervalTimer = setInterval(() => {
+                    simulateNewMessage();
+                }, Math.random() * 13000 + 12000);
+
+                return () => {
+                    clearTimeout(initialTimer);
+                    clearInterval(intervalTimer);
+                };
+            }, [chatList, chatType, active1v1Contact]);
+
+            // 群聊模式：客户随机主动提问（每个客户问自己的问题，不是回复别人）
+            // 仅在聊天进行中（>1条消息且有用户发送的消息）时启动随机插话
+            useEffect(() => {
+                if (chatType === 'group' && groupMessages.length > 1 && groupMessages.some(m => m.sender === 'me')) {
+                    const randomQuestionTimer = setTimeout(() => {
+                        // 随机选择一个客户（不包括当前选中的客户，避免重复）
+                        const allCustomers = [...CUSTOMERS, ...INDIVIDUAL_CONTACTS];
+                        const availableCustomers = allCustomers.filter(c => c.id !== selectedCustomer.id);
+                        
+                        if (availableCustomers.length === 0) return;
+                        
+                        const randomCustomer = availableCustomers[Math.floor(Math.random() * availableCustomers.length)];
+                        
+                        // 获取该客户的专属问题库
+                        const customerQuestions = CUSTOMER_RANDOM_QUESTIONS[randomCustomer.id];
+                        if (!customerQuestions || customerQuestions.length === 0) return;
+                        
+                        // 随机选择一个问题
+                        const randomQuestion = customerQuestions[Math.floor(Math.random() * customerQuestions.length)];
+                        
+                        const randomMsg = {
+                            id: Date.now(),
+                            sender: "customer",
+                            customerId: randomCustomer.id,
+                            text: randomQuestion,
+                            time: new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'})
+                        };
+                        setGroupMessages(prev => [...prev, randomMsg]);
+                        
+                        // 不自动切换到提问的客户，保留当前选中的客户
+                        
+                        // 标记为未处理（标记客户的红点）
+                        setUnhandledGroupMsgs(prev => {
+                            if (!prev.includes(randomCustomer.id)) {
+                                return [...prev, randomCustomer.id];
+                            }
+                            return prev;
+                        });
+
+                        // 不触发AI分析（保留对当前客户的分析）
+                        
+                        // 自动滚动到该客户的头像
+                        setTimeout(() => {
+                            if (customerSelectorRef.current) {
+                                const selectedEl = customerSelectorRef.current.querySelector(`[data-customer-id="${randomCustomer.id}"]`);
+                                if (selectedEl) {
+                                    selectedEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                                }
+                            }
+                        }, 100);
+
+                    }, Math.random() * 8000 + 5000); // 5-13秒随机间隔（缩短等待时间）
+
+                    return () => clearTimeout(randomQuestionTimer);
+                }
+            }, [chatType, groupMessages, selectedCustomer]);
+
+            // 群聊视角下，不同客户的对话是独立的
+
+            // Get latest group speaker to update preview
+            const getLatestGroupMessage = () => {
+                if (!groupMessages || groupMessages.length === 0) return null;
+                // Find last customer message in group
+                const lastMsg = [...groupMessages].reverse().find(m => m.sender === 'customer' && (!m.customerId || CUSTOMERS.find(c => c.id === m.customerId) || INDIVIDUAL_CONTACTS.find(c => c.id === m.customerId)));
+                return lastMsg;
+            };
+            
+            const latestGroupMsg = getLatestGroupMessage();
+            const groupPreviewText = latestGroupMsg ? 
+                `${[...CUSTOMERS, ...INDIVIDUAL_CONTACTS].find(c => c.id === latestGroupMsg.customerId)?.name || '客户'}: ${latestGroupMsg.text.length > 15 ? latestGroupMsg.text.substring(0, 15) + '...' : latestGroupMsg.text}` 
+                : "李老板: 好的，我现在就改...";
+
+            // Get current customer data based on selected customer and their conversation round
+            const getCurrentCustomerData = () => {
+                const round = customerRounds[selectedCustomer.id] || 0;
+                const scenarios = CUSTOMER_SCENARIOS[selectedCustomer.id];
+                if (!scenarios || !scenarios.rounds || scenarios.rounds.length === 0) {
+                    return CUSTOMER_SCENARIOS[1].rounds[0]; // Fallback
+                }
+                // 如果round超出范围，返回最后一轮的数据（用于AI分析显示）
+                const actualRound = Math.min(round, scenarios.rounds.length - 1);
+                return scenarios.rounds[actualRound];
+            };
+
+            // 获取不重复的通用回复
+            const getUniqueGenericReply = (customerId) => {
+                if (!usedRepliesMap[customerId]) {
+                    usedRepliesMap[customerId] = [];
+                }
+                
+                // 如果已用完所有回复，重置
+                if (usedRepliesMap[customerId].length >= GENERIC_REPLIES.length) {
+                    usedRepliesMap[customerId] = [];
+                }
+                
+                // 获取未使用的回复
+                let availableIndices = GENERIC_REPLIES
+                    .map((_, index) => index)
+                    .filter(index => !usedRepliesMap[customerId].includes(index));
+                
+                // 避免连续使用相似结尾的回复（最近3条回复）
+                if (usedRepliesMap[customerId].length > 0) {
+                    const recentIndices = usedRepliesMap[customerId].slice(-3);
+                    const recentReplies = recentIndices.map(i => GENERIC_REPLIES[i]);
+                    
+                    // 过滤掉与最近回复过于相似的回复
+                    availableIndices = availableIndices.filter(idx => {
+                        const currentReply = GENERIC_REPLIES[idx];
+                        // 检查是否与最近回复的结尾相同或包含相同的关键词
+                        return !recentReplies.some(recent => {
+                            // 检查是否完全相同
+                            if (currentReply === recent) return true;
+                            // 检查是否以相同的字结尾
+                            if (currentReply.length > 2 && recent.length > 2) {
+                                const lastChar1 = currentReply[currentReply.length - 1];
+                                const lastChar2 = recent[recent.length - 1];
+                                if (lastChar1 === lastChar2) return true; // 避免相同结尾
+                            }
+                            return false;
+                        });
+                    });
+                }
+                
+                // 如果没有可用的不相似回复，则从所有未使用的中选择
+                if (availableIndices.length === 0) {
+                    availableIndices = GENERIC_REPLIES
+                        .map((_, index) => index)
+                        .filter(index => !usedRepliesMap[customerId].includes(index));
+                }
+                
+                // 随机选择一个
+                const selectedIndex = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+                usedRepliesMap[customerId].push(selectedIndex);
+                
+                return GENERIC_REPLIES[selectedIndex];
+            };
+
+            const handleSendMessage = (text) => {
+                if (!text.trim()) return;
+                const newMsg = { id: Date.now(), sender: "me", text: text, time: new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'}) };
+                
+                // 根据chatType更新对应的消息列表
+                if (chatType === 'group') {
+                    setGroupMessages(prev => [...prev, newMsg]);
+                } else {
+                    setOneToOneMessages(prev => ({
+                        ...prev,
+                        [active1v1Contact.id]: [...(prev[active1v1Contact.id] || []), newMsg]
+                    }));
+                }
+                setInputText("");
+
+                // For 1v1 chat, automatically simulate customer reply
+                if (chatType === '1v1') {
+                    const currentCustomer = active1v1Contact; // 使用active1v1Contact而不是selectedCustomer
+                    
+                    setTimeout(() => {
+                        const round = customerRounds[currentCustomer.id] || 0;
+                        const scenario = CUSTOMER_SCENARIOS[currentCustomer.id];
+                        
+                        // 确定回复内容：如果在剧本范围内且该轮次有回复则使用剧本，否则使用不重复的通用回复
+                        let replyText;
+                        if (scenario && round < scenario.rounds.length && scenario.rounds[round] && scenario.rounds[round].customerReply) {
+                            replyText = scenario.rounds[round].customerReply;
+                        } else {
+                            // 剧本已用完，使用不重复的通用回复
+                            replyText = getUniqueGenericReply(currentCustomer.id);
+                        }
+                        
+                        const reply = { 
+                            id: Date.now()+1, 
+                            sender: "customer", 
+                            customerId: currentCustomer.id,
+                            text: replyText, 
+                            time: new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'})
+                        };
+                        setOneToOneMessages(prev => ({
+                            ...prev,
+                            [currentCustomer.id]: [...(prev[currentCustomer.id] || []), reply]
+                        }));
+                        
+                        // Trigger AI analysis when customer replies
+                        triggerAISequence(currentCustomer.id);
+                        
+                        // Advance to next round after AI analysis (不限制最大值，让round继续增长)
+                        setTimeout(() => {
+                            setCustomerRounds(prev => ({
+                                ...prev,
+                                [currentCustomer.id]: (prev[currentCustomer.id] || 0) + 1
+                            }));
+                        }, 6500);
+                    }, 2000);
+                    return;
+                }
+
+                // For group chat, extract @mention from message
+                const mentionMatch = text.match(/@(\S+)/);
+                if (mentionMatch) {
+                    const mentionedName = mentionMatch[1];
+                    const mentionedCustomer = [...CUSTOMERS, ...INDIVIDUAL_CONTACTS].find(c => c.name === mentionedName);
+                    
+                    if (mentionedCustomer) {
+                        // Switch to mentioned customer
+                        setSelectedCustomer(mentionedCustomer);
+
+                        // Customer replies after a delay (trigger AI on customer reply)
+                        setTimeout(() => {
+                            const round = customerRounds[mentionedCustomer.id] || 0;
+                            const scenario = CUSTOMER_SCENARIOS[mentionedCustomer.id];
+                            
+                            // 确定回复内容：如果在剧本范围内且该轮次有回复则使用剧本，否则使用不重复的通用回复
+                            let replyText;
+                            if (scenario && round < scenario.rounds.length && scenario.rounds[round] && scenario.rounds[round].customerReply) {
+                                replyText = scenario.rounds[round].customerReply;
+                            } else {
+                                // 剧本已用完，使用不重复的通用回复
+                                replyText = getUniqueGenericReply(mentionedCustomer.id);
+                            }
+                            
+                            const reply = { 
+                                id: Date.now()+1, 
+                                sender: "customer", 
+                                customerId: mentionedCustomer.id,
+                                text: replyText, 
+                                time: new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'})
+                            };
+                            setGroupMessages(prev => [...prev, reply]);
+                            
+                            // Trigger AI analysis when customer replies
+                            triggerAISequence(mentionedCustomer.id);
+                            
+                            // Advance to next round after AI analysis (不限制最大值，让round继续增长)
+                            setTimeout(() => {
+                                setCustomerRounds(prev => ({
+                                    ...prev,
+                                    [mentionedCustomer.id]: (prev[mentionedCustomer.id] || 0) + 1
+                                }));
+                            }, 6500);
+                        }, 2000);
+                    }
+                }
+            };
+
+            const handleScriptClick = (scriptText) => {
+                // 在群聊模式下，自动添加@客户名
+                if (chatType === 'group' && selectedCustomer) {
+                    // 检查话术是否已经包含@客户名，如果没有则添加
+                    const atMention = `@${selectedCustomer.name} `;
+                    if (!scriptText.startsWith('@')) {
+                        setInputText(atMention + scriptText);
+                    } else {
+                        setInputText(scriptText);
+                    }
+                } else {
+                    setInputText(scriptText);
+                }
+            };
+
+            const triggerAISequence = (customerId) => {
+                setProcessStage('A');
+                setTimeout(() => setProcessStage('B'), 1500);
+                setTimeout(() => setProcessStage('C'), 3000);
+                setTimeout(() => setProcessStage('D'), 4500);
+                setTimeout(() => setProcessStage('idle'), 6000);
+            };
+
+            const getZoneState = (zone) => {
+                if (processStage === 'idle') return 'done';
+                const stages = ['A', 'B', 'C', 'D'];
+                const currentIdx = stages.indexOf(processStage);
+                const zoneIdx = stages.indexOf(zone);
+                if (currentIdx === zoneIdx) return 'loading';
+                if (currentIdx > zoneIdx) return 'done';
+                return 'idle';
+            };
+
+            const currentData = getCurrentCustomerData();
+            
+            // Get customer info for message rendering
+            const getCustomerInfo = (customerId) => {
+                return [...CUSTOMERS, ...INDIVIDUAL_CONTACTS].find(c => c.id === customerId);
+            };
+
+            const switchToGroup = () => {
+                setChatType('group');
+                
+                // 如果群聊消息为空，初始化群聊消息
+                if (groupMessages.length === 0) {
+                    const allMembers = [...CUSTOMERS, ...INDIVIDUAL_CONTACTS];
+                    const randomInitial = allMembers[Math.floor(Math.random() * allMembers.length)];
+                    const scenario = CUSTOMER_SCENARIOS[randomInitial.id];
+                    const initialMsg = (scenario && scenario.rounds[0]) ? scenario.rounds[0].customerMessage : "大家好，我是" + randomInitial.name;
+
+                    setGroupMessages([
+                        { id: 1, sender: "customer", customerId: randomInitial.id, text: initialMsg, time: "10:20" },
+                        { id: 2, sender: "me", text: "收到，稍等我看一下后台数据。", time: "10:21" },
+                    ]);
+                    setSelectedCustomer(randomInitial);
+                } else {
+                    // 恢复上次选择的客户或默认第一个
+                    const lastCustomer = groupMessages.filter(m => m.sender === 'customer' && m.customerId).pop();
+                    if (lastCustomer) {
+                        const customer = [...CUSTOMERS, ...INDIVIDUAL_CONTACTS].find(c => c.id === lastCustomer.customerId);
+                        if (customer) setSelectedCustomer(customer);
+                    }
+                }
+                
+                // Clear group unread count
+                setUnreadCounts(prev => ({
+                    ...prev,
+                    'group': 0
+                }));
+            };
+
+            const switchTo1v1 = (contact) => {
+                setChatType('1v1');
+                setSelectedCustomer(contact);
+                setActive1v1Contact(contact);
+                
+                // Clear unread count
+                setUnreadCounts(prev => ({
+                    ...prev,
+                    [contact.id]: 0
+                }));
+                
+                // Trigger initial AI analysis
+                setTimeout(() => {
+                    triggerAISequence(contact.id);
+                }, 500);
+            };
+
+            return (
+                <div className="flex h-screen w-full bg-white text-gray-800 font-sans overflow-hidden">
+                    
+                    {/* 1. Left Nav (WeCom Style) */}
+                    <div className="w-[60px] bg-[#2E2E2E] flex flex-col items-center py-4 gap-6 shrink-0 z-30">
+                        <div className="w-9 h-9 rounded bg-blue-500 flex items-center justify-center mb-2 cursor-pointer">
+                             {/* Avatar placeholder */}
+                             <span className="text-white text-xs">企</span>
+                        </div>
+                        <div className="flex flex-col gap-6 w-full items-center">
+                            <Icon name="MessageSquare" className="text-[#95EC69]" size={20} fill="currentColor" />
+                            <Icon name="Users" className="text-gray-400 hover:text-white cursor-pointer" size={20} />
+                            <Icon name="LayoutGrid" className="text-gray-400 hover:text-white cursor-pointer" size={20} />
+                            <Icon name="Folder" className="text-gray-400 hover:text-white cursor-pointer" size={20} />
+                        </div>
+                        <div className="mt-auto mb-4">
+                            <Icon name="Settings" className="text-gray-400 hover:text-white cursor-pointer" size={20} />
+                        </div>
+                    </div>
+
+                    {/* 2. Chat List (WeCom Style) */}
+                    <div className="w-[250px] bg-[#F7F7F7] border-r border-[#E7E7E7] flex flex-col shrink-0">
+                        <div className="h-12 flex items-center px-3 gap-2 bg-[#F7F7F7] mt-1">
+                            <div className="flex-1 bg-[#E2E2E2] h-7 rounded flex items-center px-2 gap-2">
+                                <Icon name="Search" size={14} className="text-gray-500" />
+                                <span className="text-xs text-gray-500">搜索</span>
+                            </div>
+                            <div className="w-7 h-7 bg-[#E2E2E2] rounded flex items-center justify-center cursor-pointer hover:bg-[#D2D2D2]">
+                                <Icon name="Plus" size={16} className="text-gray-600" />
+                            </div>
+                        </div>
+                        
+                        <div className="flex-1 overflow-y-auto custom-scrollbar">
+                            {/* Dynamic Chat List - sorted by latest message */}
+                            {chatList.map((chat) => {
+                                if (chat.type === 'group') {
+                                    const unreadCount = unreadCounts['group'] || 0;
+                                    return (
+                                        <div key="group" className="px-2 py-1">
+                                            <div 
+                                                onClick={switchToGroup}
+                                                className={`flex items-center gap-3 p-3 rounded cursor-pointer ${chatType === 'group' ? 'bg-[#C8C8C8]' : 'hover:bg-[#EAEAEA]'}`}
+                                            >
+                                                <div className="relative">
+                                                    <div className="w-9 h-9 rounded bg-blue-600 flex items-center justify-center text-white text-xs font-medium shrink-0">
+                                                        群聊
+                                                    </div>
+                                                    {unreadCount > 0 && (
+                                                        <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 rounded-full flex items-center justify-center px-1">
+                                                            <span className="text-white text-[10px] font-bold">{unreadCount}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex justify-between items-center">
+                                                        <h3 className="text-sm text-black font-medium truncate">母婴行业商家交流群</h3>
+                                                        <span className="text-[10px] text-gray-400">10:28</span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-500 truncate mt-0.5">{groupPreviewText}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                } else {
+                                    // 1v1 chat
+                                    const contact = INDIVIDUAL_CONTACTS.find(c => c.id === chat.id);
+                                    if (!contact) return null;
+                                    
+                                    const previews = {
+                                        999: "我刚开通广告账户，应该怎么...",
+                                        1001: "我的ROI才1.2，完全不赚钱...",
+                                        1002: "我的转化率太低了，是不是要...",
+                                        1003: "我的库存快过期了，想清库存..."
+                                    };
+                                    const times = {
+                                        999: "14:31",
+                                        1001: "15:11",
+                                        1002: "16:21",
+                                        1003: "17:01"
+                                    };
+                                    const unreadCount = unreadCounts[contact.id] || 0;
+                                    
+                                    return (
+                                        <div key={contact.id} className="px-2 py-1">
+                                            <div 
+                                                onClick={() => switchTo1v1(contact)}
+                                                className={`flex items-center gap-3 p-3 rounded cursor-pointer ${chatType === '1v1' && active1v1Contact.id === contact.id ? 'bg-[#C8C8C8]' : 'hover:bg-[#EAEAEA]'}`}
+                                            >
+                                                <div className="relative">
+                                                    <div className={`w-9 h-9 rounded overflow-hidden flex items-center justify-center shrink-0`}>
+                                                        <img src={contact.avatar} alt={contact.name} className="w-full h-full object-cover" />
+                                                    </div>
+                                                    {unreadCount > 0 && (
+                                                        <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 rounded-full flex items-center justify-center px-1">
+                                                            <span className="text-white text-[10px] font-bold">{unreadCount}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex justify-between items-center">
+                                                        <h3 className="text-sm text-black font-medium truncate">{contact.name}-{contact.company.replace('旗舰店', '').replace('专营店', '')}</h3>
+                                                        <span className="text-[10px] text-gray-400">{times[contact.id]}</span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-500 truncate mt-0.5">{previews[contact.id]}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                }
+                            })}
+                        </div>
+                    </div>
+
+                    {/* 3. Chat Window (WeCom Style) */}
+                    <div className="flex-1 flex flex-col min-w-0 bg-[#F5F5F5]">
+                        {/* Header */}
+                        <div className="h-14 border-b border-[#E7E7E7] flex items-center justify-between px-6 bg-[#F5F5F5] shrink-0">
+                            <div className="font-medium text-base text-black">
+                                {chatType === 'group' ? (
+                                    <>母婴行业商家交流群 <span className="text-gray-400 text-xs font-normal ml-1">(328人)</span></>
+                                ) : (
+                                    <span>{active1v1Contact.name}-{active1v1Contact.company}</span>
+                                )}
+                            </div>
+                            <Icon name="MoreHorizontal" size={20} className="text-gray-500 cursor-pointer" />
+                        </div>
+
+                        {/* Messages */}
+                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 custom-scrollbar">
+                            {messages.map((msg) => {
+                                const customerInfo = msg.customerId ? getCustomerInfo(msg.customerId) : null;
+                                return (
+                                    <div key={msg.id} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'} animate-fade-in-up`}>
+                                        {msg.sender !== 'me' && customerInfo && (
+                                            <div className={`w-9 h-9 rounded overflow-hidden flex items-center justify-center mr-3 shrink-0`}>
+                                                <img src={customerInfo.avatar} alt={customerInfo.name} className="w-full h-full object-cover" />
+                                            </div>
+                                        )}
+                                        <div className={`flex flex-col gap-1 ${msg.sender === 'me' ? 'items-end' : 'items-start'}`}>
+                                            {msg.sender !== 'me' && customerInfo && (
+                                                <span className="text-[10px] text-gray-400 ml-1">{customerInfo.name}</span>
+                                            )}
+                                            <div className={`relative px-3 py-2 rounded text-sm leading-relaxed shadow-sm inline-block max-w-[280px] ${
+                                                msg.sender === 'me' 
+                                                    ? 'bg-[#95EC69] border border-[#86D65E] text-black bubble-me' 
+                                                    : 'bg-white border border-[#EDEDED] text-black bubble-other'
+                                            }`}>
+                                                {msg.text}
+                                            </div>
+                                        </div>
+                                        {msg.sender === 'me' && (
+                                            <div className="w-9 h-9 rounded bg-gray-200 text-gray-500 flex items-center justify-center text-xs ml-3 shrink-0">
+                                                我
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                            <div ref={messagesEndRef} />
+                        </div>
+
+                        {/* Input Area */}
+                        <div className="h-[180px] bg-white border-t border-[#E7E7E7] flex flex-col shrink-0">
+                            {/* Toolbar */}
+                            <div className="h-10 flex items-center justify-between px-4">
+                                {/* Left Tools */}
+                                <div className="flex items-center gap-5 text-gray-500">
+                                    <Icon name="Smile" size={20} className="hover:text-gray-700 cursor-pointer" />
+                                    <Icon name="FolderOpen" size={20} className="hover:text-gray-700 cursor-pointer" />
+                                    <Icon name="Image" size={20} className="hover:text-gray-700 cursor-pointer" />
+                                    <Icon name="History" size={20} className="hover:text-gray-700 cursor-pointer" />
+                                </div>
+                                {/* Right Tools */}
+                                <div className="flex items-center gap-4 text-gray-500">
+                                    <div className="flex items-center gap-1 hover:text-gray-700 cursor-pointer">
+                                        <Icon name="Video" size={20} />
+                                        <span className="text-xs">快速会议</span>
+                                    </div>
+                                    <div className="w-[1px] h-4 bg-gray-300"></div>
+                                    <Icon name="PanelRightOpen" size={20} className="text-blue-600 cursor-pointer" />
+                                </div>
+                            </div>
+                            
+                            <textarea 
+                                className="flex-1 resize-none px-5 py-1 focus:outline-none text-sm leading-relaxed custom-scrollbar"
+                                value={inputText}
+                                onChange={(e) => setInputText(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSendMessage(inputText);
+                                    }
+                                }}
+                            />
+                            
+                            <div className="flex justify-end px-6 py-3">
+                                <button 
+                                    className="bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-700 px-6 py-1.5 rounded-sm text-sm border border-gray-300 transition-colors"
+                                    onClick={() => handleSendMessage(inputText)}
+                                >
+                                    发送(S)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 4. AI Sales Command Center (Right Sidebar) */}
+                    <div className="w-[360px] bg-white border-l border-[#E7E7E7] flex flex-col h-full shrink-0 shadow-lg z-20 relative">
+                        
+                        {/* Header - 蓝色科技感神秘高级配色 */}
+                        <div className="h-14 border-b border-indigo-200/30 flex items-center px-4 gap-3 shrink-0 relative overflow-hidden">
+                             {/* 深邃科技背景 */}
+                             <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-indigo-900 to-blue-900"></div>
+                             {/* 神秘光效层 */}
+                             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-cyan-400/20 via-transparent to-transparent"></div>
+                             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-blue-500/10 via-transparent to-transparent"></div>
+                             {/* 扫描线效果 */}
+                             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/5 to-transparent animate-shimmer"></div>
+                             
+                             <div className="relative p-2 bg-gradient-to-br from-cyan-400/20 to-blue-500/20 rounded-lg backdrop-blur-sm border border-cyan-400/30 shadow-[0_0_15px_rgba(34,211,238,0.3)]">
+                                <Icon name="Bot" size={18} className="text-cyan-300" />
+                             </div>
+                             <div className="relative flex flex-col justify-center">
+                                <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-blue-200 to-indigo-200 text-sm tracking-tight">AI 服务指挥室</span>
+                                <span className="text-[9px] text-cyan-400/80 font-semibold leading-none uppercase tracking-[0.15em] mt-0.5">Intelligent Copilot</span>
+                             </div>
+                             <div className="relative ml-auto flex items-center gap-1.5 bg-cyan-400/10 backdrop-blur-sm px-2.5 py-1 rounded-full border border-cyan-400/30 overflow-hidden">
+                                {/* 跑马灯效果 */}
+                                {processStage !== 'idle' && (
+                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/10 to-transparent animate-shimmer"></div>
+                                )}
+                                <div className="flex items-center gap-1.5 relative z-10">
+                                    {processStage === 'idle' ? (
+                                        <span className="flex h-1.5 w-1.5 relative">
+                                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-cyan-400"></span>
+                                        </span>
+                                    ) : (
+                                        <div className="flex gap-1">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce"></div>
+                                            <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                                            <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                                        </div>
+                                    )}
+                                    <span className="text-[9px] text-cyan-200 font-medium tracking-wide whitespace-nowrap">
+                                        {processStage === 'idle' ? 'AI 持续分析中...' : (
+                                            processStage === 'A' ? '🔍 问题诊断中...' :
+                                            processStage === 'B' ? '⚡ 策略执行中...' :
+                                            processStage === 'C' ? '🎨 素材生成中...' :
+                                            processStage === 'D' ? '📊 话术生成中...' : 'AI 持续分析中...'
+                                        )}
+                                    </span>
+                                </div>
+                             </div>
+                        </div>
+
+                        <div className="flex flex-1 overflow-hidden relative">
+                            {/* Customer Selector Sidebar (Left side of AI Command Center) - Only show in group chat，无横向滚动 */}
+                            {chatType === 'group' && (
+                                <div className="w-[60px] bg-gray-50/80 backdrop-blur-sm border-r border-gray-100 flex flex-col items-center py-3 gap-3 overflow-y-auto overflow-x-hidden custom-scrollbar shrink-0 z-10 absolute left-0 top-0 bottom-[180px]">
+                                    <div ref={customerSelectorRef} className="flex flex-col gap-3 w-full items-center px-1">
+                                        {[...CUSTOMERS, ...INDIVIDUAL_CONTACTS].filter(c => groupMessages.some(m => m.customerId === c.id && m.sender === 'customer')).map(customer => (
+                                            <div 
+                                                key={customer.id}
+                                                onClick={() => {
+                                                    setSelectedCustomer(customer);
+                                                    // Mark as handled when clicked
+                                                    setUnhandledGroupMsgs(prev => prev.filter(id => id !== customer.id));
+                                                }}
+                                                data-customer-id={customer.id}
+                                                className="group relative flex flex-col items-center cursor-pointer transition-all w-full"
+                                            >
+                                                <div className="relative">
+                                                    <div className={`relative w-9 h-9 rounded-lg flex items-center justify-center text-white text-[10px] font-medium shadow-sm transition-all duration-300 overflow-hidden ${
+                                                        selectedCustomer.id === customer.id 
+                                                            ? `scale-105 ring-2 ring-offset-1 ring-blue-300` 
+                                                            : ''
+                                                    }`}>
+                                                        <img src={customer.avatar} alt={customer.name} className="w-full h-full object-cover" />
+                                                    </div>
+
+                                                    {/* Active Indicator Dot */}
+                                                    {selectedCustomer.id === customer.id && (
+                                                        <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-white rounded-full flex items-center justify-center z-20">
+                                                            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Unhandled Message Red Dot */}
+                                                    {unhandledGroupMsgs.includes(customer.id) && selectedCustomer.id !== customer.id && (
+                                                        <div className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white rounded-full flex items-center justify-center z-20 shadow-sm">
+                                                            <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-bounce"></div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                
+                                                <span className={`text-[9px] mt-1 text-center truncate w-full px-1 font-medium transition-colors ${
+                                                    selectedCustomer.id === customer.id ? 'text-blue-600' : 'text-gray-500'
+                                                }`}>
+                                                    {customer.name}
+                                                </span>
+
+                                                {/* Tooltip on Hover */}
+                                                <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 bg-gray-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50 shadow-lg">
+                                                    {customer.company}
+                                                    <div className="absolute left-0 top-1/2 -translate-y-1/2 -ml-1 border-4 border-transparent border-r-gray-800"></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Main AI Content Area */}
+                            <div className={`flex-1 flex flex-col h-full overflow-hidden bg-[#F8F9FB] relative ${chatType === 'group' ? 'ml-[60px]' : ''}`}>
+                                
+                                {/* Fixed Customer Profile (Zone A) - 群聊模式下使用卡片样式 */}
+                                {chatType === 'group' ? (
+                                    <div className="px-4 pt-3 shrink-0 relative z-10">
+                                        <AIZone 
+                                            zoneKey="zoneA"
+                                            title={`${selectedCustomer.name} - ${selectedCustomer.industry}行业`}
+                                            data={currentData.zoneA}
+                                            stage={getZoneState('A')}
+                                            icon="Users"
+                                            color="blue"
+                                            chatType={chatType}
+                                            customerName={`${selectedCustomer.name} - ${selectedCustomer.company}`}
+                                            forceCardStyle={true}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="px-4 pt-2 pb-2 border-b border-indigo-200/30 shrink-0 relative z-10 overflow-hidden">
+                                        {/* 深邃科技背景 */}
+                                        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-indigo-900/95 to-blue-900/95"></div>
+                                        {/* 神秘光效层 */}
+                                        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-400/10 via-transparent to-transparent"></div>
+                                        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-blue-500/5 via-transparent to-transparent"></div>
+                                        {/* 扫描线效果 */}
+                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/5 to-transparent animate-shimmer"></div>
+                                        
+                                        <div className="relative">
+                                        <AIZone 
+                                            zoneKey="zoneA"
+                                            title={`${selectedCustomer.name} - ${selectedCustomer.industry}行业`}
+                                            data={currentData.zoneA}
+                                            stage={getZoneState('A')}
+                                            icon="Users"
+                                            color="blue"
+                                            chatType={chatType}
+                                            customerName={`${selectedCustomer.name} - ${selectedCustomer.company}`}
+                                        />
+                                        </div>
+                                    </div>
+                                )}
+
+
+
+                                {/* Scrollable Middle Content (Zone B & C) */}
+                                <div className={`flex-1 overflow-y-auto px-4 py-2 space-y-1.5 custom-scrollbar relative ${chatType === 'group' ? 'pb-[200px]' : ''} min-h-0`}>
+                                    {/* Subtle decorative background gradient */}
+                                    <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-blue-100/20 via-transparent to-transparent opacity-50"></div>
+                                    
+                                    {/* Zone B: Diagnosis Agent */}
+                                    <AIZone 
+                                        zoneKey="zoneB"
+                                        title="问题诊断 Agent"
+                                        data={currentData.zoneB}
+                                        stage={getZoneState('B')}
+                                        icon="AlertCircle"
+                                        color="red"
+                                        chatType={chatType}
+                                    />
+
+                                    {/* Zone C: Solution Agent */}
+                                    <AIZone 
+                                        zoneKey="zoneC"
+                                        title="执行策略 Agent"
+                                        data={currentData.zoneC}
+                                        stage={getZoneState('C')}
+                                        icon="Lightbulb"
+                                        color="indigo"
+                                        chatType={chatType}
+                                    />
+                                </div>
+
+                                {/* Zone D for 1v1 mode only - relative positioning */}
+                                {chatType !== 'group' && (
+                                    <div className="py-3 px-4 border-t border-gray-100/80 bg-white/90 backdrop-blur-md shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.1)]">
+                                        <AIZone 
+                                            zoneKey="zoneD"
+                                            title="服务话术 Agent"
+                                            data={currentData.zoneD}
+                                            stage={getZoneState('D')}
+                                            icon="MessageSquare"
+                                            color="green"
+                                            handleScriptClick={handleScriptClick}
+                                            chatType={chatType}
+                                            currentRound={customerRounds[selectedCustomer.id] || 0}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Zone D for group mode - absolute positioning at same level as customer selector */}
+                            {chatType === 'group' && (
+                                <div className="absolute bottom-0 left-0 right-0 py-3 px-4 border-t border-gray-100/80 bg-white/90 backdrop-blur-md shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.1)] z-50">
+                                    <AIZone 
+                                        zoneKey="zoneD"
+                                        title="服务话术 Agent"
+                                        data={currentData.zoneD}
+                                        stage={getZoneState('D')}
+                                        icon="MessageSquare"
+                                        color="green"
+                                        handleScriptClick={handleScriptClick}
+                                        chatType={chatType}
+                                        currentRound={customerRounds[selectedCustomer.id] || 0}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
