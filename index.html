@@ -337,7 +337,13 @@
                 rounds: [
                     { // Round 0: Initial
                         zoneA: {
-                            tags: ["母婴行业", "素材违规", "焦虑客户", "有小店已开户", "抖音30W+"],
+                            // 标签分组：状态类、信息类、投放能力类、顾虑点
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告已注册", "ADQ已开户未出单"],
+                                info: ["主推:婴儿奶粉", "客单价:¥298", "月GMV:5-10万"],
+                                ability: ["投过微信豆", "无自播能力", "有短视频能力"],
+                                concern: ["怕浪费钱"]
+                            },
                             triggerReason: "ADQ检测到账户素材审核未通过，存在违禁词使用",
                             summary: "客户反馈广告无消耗,系统检测到素材因'极限词'被拒,账户处于静默状态。"
                         },
@@ -362,7 +368,12 @@
                     },
                     { // Round 1: After fixing keywords
                         zoneA: {
-                            tags: ["母婴行业", "出价过低", "竞争激烈", "有小店已开户", "抖音30W+"],
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告已注册", "ADQ已开户未出单"],
+                                info: ["主推:婴儿奶粉", "客单价:¥298", "月GMV:5-10万"],
+                                ability: ["投过微信豆", "无自播能力", "有短视频能力"],
+                                concern: ["出价过低", "竞争激烈"]
+                            },
                             triggerReason: "ADQ实时竞价分析显示出价低于行业均值30%",
                             summary: "素材已过审但仍无曝光。实时竞价分析显示:当前出价低于同行30%,导致竞得率极低。"
                         },
@@ -386,7 +397,12 @@
                     },
                     { // Round 2: Success
                         zoneA: {
-                            tags: ["母婴行业", "策略执行中", "积极配合", "有小店已开户", "抖音30W+"],
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告已出单", "ADQ已开户已出单"],
+                                info: ["主推:婴儿奶粉", "客单价:¥298", "月GMV:5-10万"],
+                                ability: ["投过微信豆", "投过ADQ", "有短视频能力"],
+                                concern: ["积极配合"]
+                            },
                             triggerReason: "客户已调整出价，ADQ监控到账户开始正常竞价",
                             summary: "客户已采纳提价建议,出价调整至48元。系统开始正常竞价,进入模型学习期。"
                         },
@@ -415,7 +431,12 @@
                 rounds: [
                     {
                         zoneA: {
-                            tags: ["母婴行业", "转化率低", "成本超标", "有小店未开户", "美团50W+"],
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告未注册", "ADQ已开户已出单"],
+                                info: ["主推:婴儿推车", "客单价:¥680", "月GMV:10-30万"],
+                                ability: ["投过ADQ", "直播周3次", "有短视频能力"],
+                                concern: ["转化率低", "怕浪费钱"]
+                            },
                             triggerReason: "ADQ页面性能监测显示落地页加载时间超过4秒",
                             summary: "账户有曝光有点击,但转化率偏低。分析发现落地页加载速度慢,跳出率达65%。"
                         },
@@ -440,7 +461,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["母婴行业", "页面优化中", "持续跟进", "有小店未开户", "美团50W+"],
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告未注册", "ADQ已开户已出单"],
+                                info: ["主推:婴儿推车", "客单价:¥680", "月GMV:10-30万"],
+                                ability: ["投过ADQ", "直播周3次", "有短视频能力"],
+                                concern: ["页面优化中"]
+                            },
                             triggerReason: "ADQ检测到落地页加载速度已优化至1.8秒",
                             summary: "落地页已优化,加载速度提升至1.8秒。建议观察转化数据变化。"
                         },
@@ -469,7 +495,12 @@
                 rounds: [
                     {
                         zoneA: {
-                            tags: ["母婴行业", "起量困难", "预算充足", "有小店已开户", "抖音60W+"],
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告已到10单", "ADQ已开户已到10单"],
+                                info: ["主推:儿童玩具", "客单价:¥158", "月GMV:30-50万"],
+                                ability: ["投过ADQ", "投过千川", "直播周5次"],
+                                concern: ["起量困难", "预算充足"]
+                            },
                             triggerReason: "ADQ检测到账户预算消耗率仅40%，定向人群过窄",
                             summary: "账户设置正常,但消耗速度慢。定向过窄导致可触达人群有限。"
                         },
@@ -494,7 +525,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["母婴行业", "调整定向", "观察起量", "有小店已开户", "抖音60W+"],
+                            tagGroups: {
+                                status: ["母婴行业", "已开店", "小店广告已到10单", "ADQ已开户已到10单"],
+                                info: ["主推:儿童玩具", "客单价:¥158", "月GMV:30-50万"],
+                                ability: ["投过ADQ", "投过千川", "直播周5次"],
+                                concern: ["观察起量"]
+                            },
                             triggerReason: "客户已调整定向，ADQ监测到人群包扩大至200万",
                             summary: "定向已放宽,预估人群扩大至200万。等待系统重新学习。"
                         },
@@ -523,7 +559,12 @@
                 rounds: [
                     {
                         zoneA: {
-                            tags: ["服饰行业", "新手投放", "预算有限", "有小店未开户", "抖音20W+"],
+                            tagGroups: {
+                                status: ["服饰行业", "已开店", "小店广告未注册", "ADQ已开户未出单"],
+                                info: ["主推:潮流T恤", "客单价:¥128", "月GMV:1-5万"],
+                                ability: ["没投过广告", "无自播能力", "有短视频能力"],
+                                concern: ["新手投放", "怕浪费钱"]
+                            },
                             triggerReason: "ADQ识别为新开户客户，无历史投放数据",
                             summary: "首次投放广告,对系统不熟悉。建议从小预算测试开始。"
                         },
@@ -548,7 +589,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["服饰行业", "测试中", "数据积累", "有小店未开户", "抖音20W+"],
+                            tagGroups: {
+                                status: ["服饰行业", "已开店", "小店广告未注册", "ADQ已开户未出单"],
+                                info: ["主推:潮流T恤", "客单价:¥128", "月GMV:1-5万"],
+                                ability: ["投过ADQ", "无自播能力", "有短视频能力"],
+                                concern: ["测试中", "数据积累"]
+                            },
                             triggerReason: "ADQ监测到账户已开启投放，进入冷启动期",
                             summary: "已开启投放,日预算800元。系统进入冷启动学习期。"
                         },
@@ -572,7 +618,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["服饰行业", "起量良好", "转化不错", "有小店未开户", "抖音20W+"],
+                            tagGroups: {
+                                status: ["服饰行业", "已开店", "小店广告已出单", "ADQ已开户已出单"],
+                                info: ["主推:潮流T恤", "客单价:¥128", "月GMV:5-10万"],
+                                ability: ["投过ADQ", "无自播能力", "有短视频能力"],
+                                concern: ["起量良好"]
+                            },
                             triggerReason: "ADQ监测到账户已经起量，日均曝光5000+，点击率1.2%",
                             summary: "冷启动已完成,账户开始正常起量。日均曝光5000,点击率1.2%。"
                         },
@@ -596,7 +647,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["服饰行业", "优化中", "快速成长", "有小店未开户", "抖音20W+"],
+                            tagGroups: {
+                                status: ["服饰行业", "已开店", "小店广告已出单", "ADQ已开户已到10单"],
+                                info: ["主推:潮流T恤", "客单价:¥128", "月GMV:10-30万", "ADQ ROI:2.8"],
+                                ability: ["投过ADQ", "有短视频能力", "预算:2000/天"],
+                                concern: ["快速成长"]
+                            },
                             triggerReason: "预算提升后，ADQ监测到日均消耗达1200元，转化率0.95%",
                             summary: "预算提升后消耗加速。日均消耗1200元,转化率0.95%,数据表现优异。"
                         },
@@ -625,7 +681,12 @@
                 rounds: [
                     {
                         zoneA: {
-                            tags: ["家居行业", "ROI不达标", "急需优化", "有小店已开户", "美团80W+"],
+                            tagGroups: {
+                                status: ["家居行业", "已开店", "小店广告已出单", "ADQ已开户已出单"],
+                                info: ["主推:实木家具", "客单价:¥128", "月GMV:30-50万", "ADQ ROI:1.2"],
+                                ability: ["投过ADQ", "直播周2次", "有短视频能力"],
+                                concern: ["ROI不达标", "怕浪费钱"]
+                            },
                             triggerReason: "ADQ分析显示ROI仅1.2，远低于家居行业均值2.5",
                             summary: "账户投放一周,ROI仅1.2,远低于行业均值2.5。客户表示焦虑。"
                         },
@@ -650,7 +711,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["家居行业", "策略调整中", "积极配合", "有小店已开户", "美团80W+"],
+                            tagGroups: {
+                                status: ["家居行业", "已开店", "小店广告已出单", "ADQ已开户已出单"],
+                                info: ["主推:实木家具", "客单价:¥380", "月GMV:30-50万", "ADQ ROI:3.0"],
+                                ability: ["投过ADQ", "直播周2次", "有短视频能力"],
+                                concern: ["策略调整中"]
+                            },
                             triggerReason: "客户已调整产品策略，ADQ监测到客单价提升至380元",
                             summary: "客户已调整产品策略,主推中高端产品。平均客单价提升至380元。"
                         },
@@ -679,7 +745,12 @@
                 rounds: [
                     {
                         zoneA: {
-                            tags: ["数码行业", "高消耗", "转化率低", "有小店已开户", "抖音100W+"],
+                            tagGroups: {
+                                status: ["数码行业", "已开店", "小店广告已到10单", "ADQ已开户已到10单"],
+                                info: ["主推:智能手表", "客单价:¥599", "月GMV:50-100万", "ADQ ROI:1.5"],
+                                ability: ["投过ADQ", "投过千川", "直播周5次", "有短视频能力"],
+                                concern: ["转化率低", "怕浪费钱"]
+                            },
                             triggerReason: "ADQ检测到转化率仅0.8%，远低于数码行业均值2.5%",
                             summary: "日消耗8000元,但转化率仅0.8%,远低于行业2.5%。客户询问是否需要暂停。"
                         },
@@ -704,7 +775,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["数码行业", "优化中", "执行力强", "有小店已开户", "抖音100W+"],
+                            tagGroups: {
+                                status: ["数码行业", "已开店", "小店广告已到10单", "ADQ已开户已到10单"],
+                                info: ["主推:智能手表", "客单价:¥599", "月GMV:50-100万", "ADQ ROI:2.8"],
+                                ability: ["投过ADQ", "投过千川", "直播周5次", "有短视频能力"],
+                                concern: ["优化中", "执行力强"]
+                            },
                             triggerReason: "落地页已优化，ADQ监测到转化率从0.8%提升至2.1%",
                             summary: "落地页已优化,转化率从0.8%提升至2.1%。客户满意度提升。"
                         },
@@ -733,7 +809,12 @@
                 rounds: [
                     {
                         zoneA: {
-                            tags: ["食品行业", "季节性波动", "库存压力", "有小店未开户", "美团40W+"],
+                            tagGroups: {
+                                status: ["食品行业", "已开店", "小店广告已出单", "ADQ未开户"],
+                                info: ["主推:休闲零食", "客单价:¥68", "月GMV:10-30万"],
+                                ability: ["投过微信豆", "无自播能力", "有短视频能力"],
+                                concern: ["库存压力", "怕退款麻烦"]
+                            },
                             triggerReason: "ADQ检测到临期商品占比35%，需快速清库存",
                             summary: "临近节假日,库存积压严重。需要快速清库存,但担心亏本。"
                         },
@@ -758,7 +839,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["食品行业", "促销中", "老客复购", "有小店未开户", "美团40W+"],
+                            tagGroups: {
+                                status: ["食品行业", "已开店", "小店广告已出单", "ADQ已开户已出单"],
+                                info: ["主推:休闲零食", "客单价:¥68", "月GMV:10-30万", "小店ROI:3.2"],
+                                ability: ["投过微信豆", "投过小店广告", "有短视频能力"],
+                                concern: ["促销中", "老客复购"]
+                            },
                             triggerReason: "8折促销已启动，ADQ监测到老客转化率3.2%超预期",
                             summary: "8折促销已启动,定向老客户投放。首日转化率3.2%,超出预期。"
                         },
@@ -782,7 +868,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["食品行业", "战果显著", "全面扩展", "有小店未开户", "美团40W+"],
+                            tagGroups: {
+                                status: ["食品行业", "已开店", "小店广告已到10单", "ADQ已开户已出单"],
+                                info: ["主推:休闲零食", "客单价:¥68", "月GMV:30-50万", "小店ROI:2.8"],
+                                ability: ["投过小店广告", "投过ADQ", "有短视频能力", "预算:5000/天"],
+                                concern: ["战果显著"]
+                            },
                             triggerReason: "扩大预算后，ADQ监测到新客人群表现不错，转化率2.1%",
                             summary: "预算提升到5000元后,新客人群测试顺利。全体转化率2.8%。"
                         },
@@ -806,7 +897,12 @@
                     },
                     {
                         zoneA: {
-                            tags: ["食品行业", "完美执行", "库存清理中", "有小店未开户", "美团40W+"],
+                            tagGroups: {
+                                status: ["食品行业", "已开店", "小店广告已到10单", "ADQ已开户已到10单"],
+                                info: ["主推:休闲零食", "客单价:¥68", "月GMV:50-100万", "小店ROI:3.5"],
+                                ability: ["投过小店广告", "投过ADQ", "有短视频能力", "预算:8000/天"],
+                                concern: ["完美执行"]
+                            },
                             triggerReason: "ADQ实时数据显示库存清理进度达60%，销售额超目标15%",
                             summary: "清库存计划执行完美。已清理60%库存,销售额超目标15%。利润率维持在12%。"
                         },
@@ -995,48 +1091,60 @@
                                     <h3 className={`text-sm font-bold relative ${useCardStyle ? 'text-slate-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'}`}>{customerName}</h3>
                                 </div>
 
-                                {/* 标签区域 - 按顺序排列：行业、小店状态、外部平台、其他 */}
-                                <div className="flex flex-wrap gap-1.5 mb-1.5">
+                                {/* 标签区域 - 分组展示：状态类、信息类、能力类、顾虑点 */}
+                                <div className="space-y-1.5 mb-1.5">
                                     {(() => {
-                                        // 标签分类和排序
-                                        const industryTags = data.tags.filter(t => t.includes('行业'));
-                                        const shopTags = data.tags.filter(t => t.includes('小店'));
-                                        const platformTags = data.tags.filter(t => t.includes('抖音') || t.includes('美团'));
-                                        const otherTags = data.tags.filter(t => 
-                                            !t.includes('行业') && 
-                                            !t.includes('小店') && 
-                                            !t.includes('抖音') && 
-                                            !t.includes('美团')
-                                        );
+                                        // 支持新的tagGroups结构和旧的tags结构
+                                        const tagGroups = data.tagGroups || {
+                                            status: data.tags || [],
+                                            info: [],
+                                            ability: [],
+                                            concern: []
+                                        };
                                         
-                                        const sortedTags = [...industryTags, ...shopTags, ...platformTags, ...otherTags];
+                                        // 标签组配色方案
+                                        const groupColors = useCardStyle ? {
+                                            status: "bg-blue-900/50 text-cyan-200 border-blue-600/50",
+                                            info: "bg-emerald-900/50 text-emerald-200 border-emerald-600/50",
+                                            ability: "bg-purple-900/50 text-purple-200 border-purple-600/50",
+                                            concern: "bg-orange-900/50 text-orange-200 border-orange-600/50"
+                                        } : {
+                                            status: "bg-blue-50 text-blue-700 border-blue-200",
+                                            info: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                                            ability: "bg-purple-50 text-purple-700 border-purple-200",
+                                            concern: "bg-orange-50 text-orange-700 border-orange-200"
+                                        };
                                         
-                                        return sortedTags.map((t, i) => {
-                                            // 深色科技风格标签配色
-                                            const tagColors = useCardStyle ? {
-                                                0: "bg-blue-900/40 text-cyan-200 border-blue-700/50",
-                                                1: "bg-orange-900/40 text-orange-200 border-orange-700/50",
-                                                2: "bg-purple-900/40 text-purple-200 border-purple-700/50",
-                                                3: "bg-emerald-900/40 text-emerald-200 border-emerald-700/50",
-                                                4: "bg-pink-900/40 text-pink-200 border-pink-700/50"
-                                            } : {
-                                                0: "bg-blue-50 text-blue-600 border-blue-100",
-                                                1: "bg-orange-50 text-orange-600 border-orange-100",
-                                                2: "bg-purple-50 text-purple-600 border-purple-100",
-                                                3: "bg-emerald-50 text-emerald-600 border-emerald-100",
-                                                4: "bg-pink-50 text-pink-600 border-pink-100"
-                                            };
-                                            const isNewTag = i === sortedTags.length - 1 && sortedTags.length > 2;
+                                        const groupLabels = {
+                                            status: "状态",
+                                            info: "信息",
+                                            ability: "能力",
+                                            concern: "关注"
+                                        };
+                                        
+                                        const groupIcons = {
+                                            status: "📊",
+                                            info: "📋",
+                                            ability: "💪",
+                                            concern: "⚠️"
+                                        };
+                                        
+                                        return Object.entries(tagGroups).map(([groupKey, tags]) => {
+                                            if (!tags || tags.length === 0) return null;
                                             return (
-                                                <span key={i} className={`px-2 py-0.5 rounded-md text-[9px] font-medium border ${tagColors[i % 5]} ${isNewTag ? 'shadow-[0_0_8px_rgba(59,130,246,0.3)] border-blue-300' : ''} relative transition-all hover:scale-105 cursor-default backdrop-blur-sm`}>
-                                                    {t}
-                                                    {isNewTag && (
-                                                        <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5">
-                                                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500"></span>
+                                                <div key={groupKey} className="flex flex-wrap items-center gap-1">
+                                                    <span className={`text-[8px] font-bold px-1 py-0.5 rounded ${useCardStyle ? 'bg-slate-800/60 text-slate-400' : 'bg-gray-100 text-gray-500'}`}>
+                                                        {groupIcons[groupKey]} {groupLabels[groupKey]}
+                                                    </span>
+                                                    {tags.map((t, i) => (
+                                                        <span 
+                                                            key={i} 
+                                                            className={`px-1.5 py-0.5 rounded text-[8px] font-medium border ${groupColors[groupKey]} transition-all hover:scale-105 cursor-default backdrop-blur-sm`}
+                                                        >
+                                                            {t}
                                                         </span>
-                                                    )}
-                                                </span>
+                                                    ))}
+                                                </div>
                                             );
                                         });
                                     })()}
